@@ -4,6 +4,7 @@ import { cache } from "react";
 import fixtures from "../../data/fixtures/properties.json";
 import hiddenPhotos from "../../data/hidden-photos.json";
 import licenceList from "../../data/licences.json";
+import homeNames from "../../data/home-names.json";
 import {
   getCalendar,
   getPropertyCopy,
@@ -45,6 +46,10 @@ export type PublicProperty = {
   // Rounded to ~1 km so the exact address is never published.
   geo: { lat: number; lng: number } | null;
   heroImage: string | null;
+  // Up to 5 photos for the card carousel (the hero first).
+  cardImages: string[];
+  // Joint listings: "whole" = the whole house (every unit), "unit" = one floor of it.
+  layout: "whole" | "unit" | null;
   // City short-term rental licence / permit number, when we have it.
   licence: string | null;
   currency: string;
@@ -90,6 +95,10 @@ const HIDDEN_PROPERTY_IDS = new Set([
   "82df651d-6a00-4080-9c98-5e32f5eafdf0",
   "4b9a9c23-c661-4521-a072-b58007c5925a",
   "db27abcd-36a5-421c-94d1-916e7925d197",
+  // Goldy's (Luxe Escape Duo, Bali Escape, Mediterranean Retreat): no longer managed (Katrina 12-01).
+  "6e6fa212-532b-4a1f-bf28-0f4fe28c9769",
+  "6ac89369-76b0-40f0-93b5-7df53ced1fb5",
+  "93f7bfbc-addd-486e-b9ba-64322e2971c7",
 ]);
 
 // The finished list (listing copy and cover photo included) is cached as one
@@ -104,15 +113,29 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
     .sort((a, b) => a.title.localeCompare(b.title));
   // Hospitable's `picture` is usually Airbnb's small thumbnail on Airbnb's own
   // image host, so the cover is the first full-size photo from the gallery.
+  // Not bookable = hidden (MDP 12-01: no homes on the site that can't be booked). Homes we
+  // stop managing stay "listed" in Hospitable with every night blocked (Goldy's, Spruce), and
+  // the n8n offboarding tool only catches deleted listings, so a home with no open night in
+  // the next 6 months is left off. It comes back by itself once dates open.
+  const today = new Date().toISOString().slice(0, 10);
+  const horizon = new Date(Date.now() + 183 * 86_400_000).toISOString().slice(0, 10);
+  const open = new Set<string>();
+  await mapLimit(list, 10, async (p) => {
+    const days = await getYearCalendar(p.id).catch(() => null);
+    if (!days || days.some((d) => d.available && d.date >= today && d.date < horizon)) open.add(p.id);
+  });
+  for (let i = list.length - 1; i >= 0; i--) if (!open.has(list[i].id)) list.splice(i, 1);
+
   await mapLimit(list, 8, async (p) => {
-    const first = (await getImages(p.id).catch(() => []))[0];
-    p.heroImage = first?.url ?? null;
+    const imgs = (await getImages(p.id).catch(() => [])).slice(0, 5);
+    p.heroImage = imgs[0]?.url ?? null;
+    p.cardImages = imgs.map((i) => i.url);
   });
   return list;
 };
 
 export const getProperties = cache(
-  unstable_cache(loadProperties, ["public-properties-v4"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
+  unstable_cache(loadProperties, ["public-properties-v6"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
 );
 
 export async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>) {
@@ -199,6 +222,9 @@ export async function getPropertyById(id: string) {
 // Airbnb marketing tiles (QR codes, award badges, speed tests) stay on Airbnb only.
 const HIDDEN_PHOTOS = new Set(hiddenPhotos.files);
 const isHiddenPhoto = (url?: string | null) => Boolean(url && HIDDEN_PHOTOS.has(url.slice(url.lastIndexOf("/") + 1)));
+// Stock shots reused across many listings go last, so each home leads with its own photos.
+const BACK_PHOTOS = new Set(hiddenPhotos.toBack);
+const isBackPhoto = (url: string) => BACK_PHOTOS.has(url.slice(url.lastIndexOf("/") + 1));
 
 export const getImages = cache(async (id: string): Promise<PublicImage[]> => {
   const raw = hasHospitableToken()
@@ -206,7 +232,7 @@ export const getImages = cache(async (id: string): Promise<PublicImage[]> => {
     : (FIXTURES.find((f) => f.property.id === id)?.images ?? []);
   return raw
     .filter((img) => !isInstructionImage(img.caption) && !isHiddenPhoto(img.url) && !isHiddenPhoto(img.thumbnail_url))
-    .sort((a, b) => a.order - b.order)
+    .sort((a, b) => Number(isBackPhoto(a.url)) - Number(isBackPhoto(b.url)) || a.order - b.order)
     .map((img) => ({ url: img.url, thumb: img.thumbnail_url, alt: cleanCaption(img.caption) }));
 });
 
@@ -239,7 +265,7 @@ export function toPublicProperty(p: HospitableProperty): PublicProperty | null {
   if (!city) return null;
   // Hospitable's Direct title is a copy of the Airbnb one, so every title is cleaned;
   // a plain name ("Jungle Oasis") passes through unchanged.
-  const title = homeName(p.public_name || p.name);
+  const title = NAMES[p.id] ?? homeName(p.public_name || p.name);
   const lat = Number(p.address.coordinates?.latitude);
   const lng = Number(p.address.coordinates?.longitude);
   const { summary, highlights } = splitSummary(p.summary);
@@ -267,6 +293,8 @@ export function toPublicProperty(p: HospitableProperty): PublicProperty | null {
     childrenAllowed: p.house_rules?.children_allowed !== false,
     geo: Number.isFinite(lat) && Number.isFinite(lng) ? { lat: round2(lat), lng: round2(lng) } : null,
     heroImage: null,
+    cardImages: [],
+    layout: p.parent_child?.type === "parent" ? "whole" : p.parent_child?.type === "child" ? "unit" : null,
     licence: LICENCES[p.id] ?? p.licence ?? null,
     currency: p.currency || "CAD",
   };
@@ -284,6 +312,15 @@ export const SPACE_TYPES: Record<SpaceType, string> = {
   condo: "Condo or apartment",
 };
 
+// What the card and page say about the space. Joint listings say plainly whether
+// it's the whole house (every unit, up and down) or one floor (Katrina 12-01).
+export function spaceLabel(p: Pick<PublicProperty, "spaceType" | "layout">): string {
+  if (p.layout === "whole") return "Whole house, up and down";
+  if (p.layout === "unit" && p.spaceType === "main") return "Main floor only";
+  if (p.layout === "unit" && p.spaceType === "basement") return "Basement suite only";
+  return SPACE_TYPES[p.spaceType];
+}
+
 function spaceTypeOf(p: HospitableProperty): SpaceType {
   const names = `${p.name} ${p.public_name ?? ""}`;
   if (/\b(bsmt|basement|lower)\b/i.test(names) || p.property_type === "guest_suite") return "basement";
@@ -298,6 +335,8 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 // The team types it into some listings ("**License Number: RES-09880");
 // data/licences.json fills in or corrects the rest.
 const LICENCES: Record<string, string> = licenceList.licences;
+// Names the team picked (data/home-names.json); everything else is the cleaned Airbnb title.
+const NAMES: Record<string, string> = homeNames.names;
 export function findLicence(...texts: (string | null | undefined)[]): string | null {
   for (const t of texts) {
     const m = t?.match(/\b(?:licen[cs]e|permit|registration)\s*(?:number|no\.?|#)?\s*[:#]?\s*([A-Z]{0,6}-?\d[A-Z0-9-]{3,})/i);
@@ -310,9 +349,10 @@ export function findLicence(...texts: (string | null | undefined)[]): string | n
 // On our own site a home goes by its name ("Jungle Oasis"); bedrooms, sleeps and
 // amenities sit under it (Michael Stead 11-25). To pick a different name, set a
 // plain Direct title in Hospitable (no * | ! or emoji): it passes through as is.
+const FEATURE = /\b(king|queen|twin|bed|beds|hot ?tub|wifi|wi-fi|netflix|nflx|bbq|garage|ac|a\/c|sleeps|patio|fireplace|pool|sauna|parking|clean|long stays?)\b/i;
 export function homeName(title: string): string {
   const parts = title
-    .split(/[*|★☆✓✔⚡✨❤♥•✦‣!]+|\p{Extended_Pictographic}+/u)
+    .split(/[*|★☆✓✔⚡✨❤♥•✦‣!]+|\p{Extended_Pictographic}+|\s[-–—]\s(?!\d)/u)
     .map((s) => s.replace(/\(Lumos\)/i, "").replace(/\s+-\s+\d.*$/, "").replace(/\s+/g, " ").trim())
     .filter((s) => s && !/^(brand\s+)?new$|^clean$|^sanitized$/i.test(s));
   const tidy = (s: string) =>
@@ -322,8 +362,12 @@ export function homeName(title: string): string {
       .replace(/\s+w\/.*$/i, "")
       .trim();
   let name = tidy(parts[0] ?? "");
-  // "Luxury 3BDRM*Chic Mountain Escape": the first part is only a size, the name comes next.
-  if (/^\w+\s+\d+\s*b\w*$/i.test(name) && parts[1]) name = tidy(parts[1]);
+  // "Luxury 3BDRM*Chic Mountain Escape": the first part is only a size, so the name comes
+  // next, unless the next part is a feature ("Bright 2 BDRM*King Bed": keep "Bright 2-Bedroom").
+  if (/^\w+\s+\d+\s*b\w*$/i.test(name)) {
+    const next = tidy(parts[1] ?? "");
+    name = next && !FEATURE.test(next) ? next : name.replace(/\s*(\d+)\s*(?:b|bd|br|bdr|bdrm|bed|bedroom)s?\b\.?/i, " $1-Bedroom");
+  }
   return name.length >= 3 ? name : cleanTitle(title);
 }
 

@@ -12,7 +12,7 @@ import {
   getImages,
   getProperties,
   getReviews,
-  SPACE_TYPES,
+  spaceLabel,
   uniqueAmenities,
 } from "@/lib/properties";
 import { SITE } from "@/lib/site";
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const lead = p.summary[0] ?? p.description[0] ?? "";
   return {
     title: `${p.title} · ${p.cityName} vacation rental`,
-    description: `${SPACE_TYPES[p.spaceType]} in ${p.cityName}, sleeps ${p.guests}, ${p.bedrooms} bedrooms. ${lead}`.slice(0, 300),
+    description: `${spaceLabel(p)} in ${p.cityName}, sleeps ${p.guests}, ${p.bedrooms} bedrooms. ${lead}`.slice(0, 300),
     alternates: { canonical: propertyHref(p) },
     openGraph: {
       title: p.title,
@@ -117,7 +117,7 @@ export default async function PropertyPage({ params }: Params) {
       </nav>
       <h1 className="font-display text-4xl leading-tight sm:text-5xl">{p.title}</h1>
       <p className="mt-2 text-basalt-soft">
-        {SPACE_TYPES[p.spaceType]} in {p.cityName}, {p.region}
+        {spaceLabel(p)} in {p.cityName}, {p.region}
         {reviews.average ? ` · ★ ${reviews.average.toFixed(2)} (${reviews.total} reviews)` : ""}
       </p>
 

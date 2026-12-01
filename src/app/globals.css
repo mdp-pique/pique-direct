@@ -70,7 +70,7 @@
   --color-on-dark: var(--on-dark);
   --color-night: var(--night);
   --color-card: var(--card);
-  --font-display: var(--font-bodoni);
+  --font-display: var(--font-display-face);
   --font-sans: var(--font-geist);
 }
 
@@ -84,13 +84,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Bodoni at display sizes only: thin hairlines need room. */
+/* Headings: Fraunces, a sturdy serif that stays readable over photos. */
 .font-display {
-  font-family: var(--font-bodoni), "Didot", Georgia, serif;
+  font-family: var(--font-display-face), Georgia, serif;
   font-optical-sizing: auto;
-  font-weight: 400;
-  letter-spacing: -0.015em;
-  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.08;
 }
 
 :focus-visible { outline: 2px solid var(--larch); outline-offset: 3px; }

@@ -4,7 +4,7 @@
 // agreement, Hospitable Direct's checkout (cancellation, read 11-25) and
 // Michael's Truvi wording. Change a policy here and in the rental agreement.
 import { CANCELLATION } from "@/lib/cancellation";
-import { SITE, STATS } from "@/lib/site";
+import { CITY_LIST, SITE, STATS } from "@/lib/site";
 
 export type Block = string | { list: string[] } | { h: string };
 export type InfoPage = {
@@ -24,15 +24,15 @@ export const INFO_PAGES: InfoPage[] = [
   {
     slug: "about",
     title: "About us",
-    description: `${SITE.name} is a local team hosting design-forward stays in Edmonton, Canmore and Calgary since ${STATS.since}.`,
+    description: `${SITE.name} is a local team hosting design-forward stays in ${CITY_LIST} since ${STATS.since}.`,
     updated: UPDATED,
-    intro: `We're a local Alberta team that has hosted guests since ${STATS.since}: ${STATS.stays.toLocaleString("en-CA")} stays and counting, rated ${STATS.airbnb.rating} from ${STATS.airbnb.reviews.toLocaleString("en-CA")} Airbnb reviews and ${STATS.google.rating} from ${STATS.google.reviews.toLocaleString("en-CA")} Google reviews (as of ${STATS.asOf}).`,
+    intro: `We're a local team, based in Edmonton, that has hosted guests since ${STATS.since}: ${STATS.stays.toLocaleString("en-CA")} stays and counting, rated ${STATS.airbnb.rating} from ${STATS.airbnb.reviews.toLocaleString("en-CA")} Airbnb reviews and ${STATS.google.rating} from ${STATS.google.reviews.toLocaleString("en-CA")} Google reviews (as of ${STATS.asOf}).`,
     sections: [
       {
         heading: "Who we are",
         body: [
-          `${SITE.name} is the guest side of ${SITE.legalName}, an Edmonton company started by Michael and Katrina. We design, furnish, clean and look after every home on this site ourselves, with our own teams in Edmonton, Canmore and Calgary.`,
-          `If you own a property and want it managed, that's our other site: [piqueproperties.com](${SITE.ownerSite}).`,
+          `${SITE.legalName} is an Edmonton company started by Michael and Katrina. We design, furnish, clean and look after every home on this site ourselves, with our own local teams.`,
+          `If you own a property and want it managed, see our owner site: [piqueproperties.com](${SITE.ownerSite}).`,
         ],
       },
       {
@@ -119,7 +119,7 @@ export const INFO_PAGES: InfoPage[] = [
         body: [
           {
             list: [
-              "Check-in from 4 PM. Check-out by 10 AM in Edmonton and Calgary, 11 AM in Canmore.",
+              "Check-in from 4 PM. Check-out by 10 AM in Edmonton and Calgary, 11 AM in Canmore. Each home's page shows its exact times.",
               "Early check-in can be requested, never guaranteed: 2 PM $20, noon $40, 10 AM $60, plus tax. We can't hold luggage before check-in.",
               "Late check-out: there's a 30-minute grace period, then a $50 fee. More than 2 hours late is charged as an extra night.",
             ],
@@ -161,7 +161,7 @@ export const INFO_PAGES: InfoPage[] = [
       },
       {
         heading: "Taxes",
-        body: ["Every fee is plus 11% tax: 5% GST and the 6% Alberta Tourism Levy."],
+        body: ["In Alberta, every fee is plus 11% tax: 5% GST and the 6% Alberta Tourism Levy. Kelowna stays carry British Columbia's taxes. Your total always shows the exact tax before you pay."],
       },
     ],
   },
@@ -332,10 +332,10 @@ export const INFO_PAGES: InfoPage[] = [
     updated: UPDATED,
     sections: [
       { heading: "Why book direct?", body: ["Same homes, same team, straight from our own calendar: live prices, no platform service fee, and you deal with us directly from booking to check-out."] },
-      { heading: "Is the price final?", body: ["Yes. The total before checkout includes cleaning, any extra-guest or pet fees, discounts and 11% tax (GST and Alberta Tourism Levy). Nothing is added later."] },
+      { heading: "Is the price final?", body: ["Yes. The total before checkout includes cleaning, any extra-guest or pet fees, discounts and tax (11% in Alberta: GST and the Alberta Tourism Levy; BC taxes in Kelowna). Nothing is added later."] },
       { heading: "Is my payment secure?", body: ["Payment is handled by Stripe through our booking system; we never see your full card number."] },
       { heading: "What happens after I book?", body: ["You'll get a confirmation, then a link to verify your ID and sign a short rental agreement. Once both are done, we send check-in instructions and your door code before arrival."] },
-      { heading: "What are check-in and check-out times?", body: ["Check-in from 4 PM. Check-out by 10 AM in Edmonton and Calgary, 11 AM in Canmore. Early check-in can be requested (fees from $20); see [House rules](/house-rules)."] },
+      { heading: "What are check-in and check-out times?", body: ["Check-in from 4 PM. Check-out by 10 AM in Edmonton and Calgary, 11 AM in Canmore (each home's page shows its times). Early check-in can be requested (fees from $20); see [House rules](/house-rules)."] },
       { heading: "Can I cancel?", body: [`Free cancellation up to ${CANCELLATION.fullDays} days before check-in, and 50% back up to ${CANCELLATION.halfDays} days before. See [Cancellation and refunds](/cancellation).`] },
       { heading: "Is there a security deposit?", body: ["No. Every stay includes damage protection through Truvi. See [Damage protection](/damage-protection)."] },
       { heading: "Can I bring my pet?", body: ["In homes marked Pet friendly, for $30 per night plus tax. See [Pets](/pets)."] },

@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
-import { SPACE_TYPES, type PublicProperty } from "@/lib/properties";
+import { spaceLabel, type PublicProperty } from "@/lib/properties";
+import { CardPhotos } from "./CardPhotos";
 import { propertyHref } from "@/lib/urls";
 
 export function PropertyCard({
@@ -18,28 +18,21 @@ export function PropertyCard({
   return (
     <Link href={query ? `${propertyHref(p)}?${query}` : propertyHref(p)} className="group block">
       <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-snow-2">
-        {p.heroImage && (
-          <Image
-            src={p.heroImage}
-            alt={`${p.title}, ${p.cityName}`}
-            fill
-            priority={priority}
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition duration-700 ease-out group-hover:scale-[1.06]"
-          />
+        {(p.cardImages.length ? p.cardImages : p.heroImage ? [p.heroImage] : []).length > 0 && (
+          <CardPhotos images={p.cardImages.length ? p.cardImages : [p.heroImage!]} alt={`${p.title}, ${p.cityName}`} priority={priority} />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
-        {p.petsAllowed && (
-          <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#17140f] shadow-sm">
-            Pet friendly
-          </span>
-        )}
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
+          {p.layout === "whole" && (
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#17140f] shadow-sm">Whole house · up and down</span>
+          )}
+          {p.petsAllowed && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-[#17140f] shadow-sm">Pet friendly</span>}
+        </div>
       </div>
       <div className="mt-3 flex items-start justify-between gap-3">
         <div>
           <h3 className="font-display text-lg leading-snug transition group-hover:text-river-2">{p.title}</h3>
           <p className="mt-0.5 text-sm text-basalt-soft">
-            {SPACE_TYPES[p.spaceType]} in {p.cityName} · sleeps {p.guests} · {p.bedrooms} {p.bedrooms === 1 ? "bedroom" : "bedrooms"}
+            {spaceLabel(p)} in {p.cityName} · sleeps {p.guests} · {p.bedrooms} {p.bedrooms === 1 ? "bedroom" : "bedrooms"}
           </p>
           {price && (
             <p className="mt-1 text-sm">

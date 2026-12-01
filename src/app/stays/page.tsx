@@ -4,13 +4,13 @@ import { PropertyCard } from "@/components/PropertyCard";
 import { Reveal } from "@/components/Reveal";
 import { SearchBar } from "@/components/SearchBar";
 import { getProperties } from "@/lib/properties";
-import { CITIES, type CitySlug } from "@/lib/site";
+import { CITIES, type CitySlug, CITY_LIST } from "@/lib/site";
 
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "All stays",
-  description: "Every Pique Lifestyle vacation rental in Edmonton, Canmore and Calgary, bookable directly.",
+  description: `Every Pique Properties vacation rental in ${CITY_LIST}, bookable directly.`,
   alternates: { canonical: "/stays" },
 };
 
@@ -30,7 +30,7 @@ export default async function Stays() {
             <div className="flex items-end justify-between gap-4 border-b border-rule pb-4">
               <h2 className="font-display text-3xl">{CITIES[city].name}</h2>
               <Link href={`/stays/${city}`} className="text-sm font-medium text-larch hover:underline">
-                {list.length} {list.length === 1 ? "stay" : "stays"} →
+                {list.length} {list.length === 1 ? "place" : "places"} to stay →
               </Link>
             </div>
             <div className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">

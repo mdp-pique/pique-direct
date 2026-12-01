@@ -1,6 +1,6 @@
 import { INFO_PAGES } from "@/content/info";
 import { propertyHref } from "@/lib/urls";
-import { SPACE_TYPES, getProperties } from "@/lib/properties";
+import { getProperties, spaceLabel } from "@/lib/properties";
 import { CITIES, type CitySlug, SITE } from "@/lib/site";
 
 export const revalidate = 3600;
@@ -19,7 +19,7 @@ export async function GET() {
   for (const city of Object.keys(CITIES) as CitySlug[]) {
     const list = properties.filter((p) => p.city === city);
     if (!list.length) continue;
-    lines.push(`## ${CITIES[city].name}, Alberta`, "", CITIES[city].intro, "", `- [All ${CITIES[city].name} stays](${SITE.url}/stays/${city})`);
+    lines.push(`## ${CITIES[city].name}, ${CITIES[city].region}`, "", CITIES[city].intro, "", `- [All ${CITIES[city].name} stays](${SITE.url}/stays/${city})`);
     for (const p of list) {
       const facts = [
         `sleeps ${p.guests}`,
@@ -28,7 +28,7 @@ export async function GET() {
         p.petsAllowed ? "pet friendly" : null,
         ...[...new Set(p.amenities)].filter((a) => ["Hot tub", "Sauna", "Pool", "Fireplace", "Air conditioning", "Garage"].includes(a)),
       ].filter(Boolean);
-      lines.push(`- [${p.title}](${SITE.url}${propertyHref(p)}): ${SPACE_TYPES[p.spaceType].toLowerCase()}, ${facts.join(", ")}`);
+      lines.push(`- [${p.title}](${SITE.url}${propertyHref(p)}): ${spaceLabel(p).toLowerCase()}, ${facts.join(", ")}`);
     }
     lines.push("");
   }

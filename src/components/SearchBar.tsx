@@ -108,7 +108,7 @@ export function SearchBar({
         >
           {open === "where" && (
             <ul className="space-y-1">
-              {[["", "Anywhere", "All three cities"], ...(Object.keys(CITIES) as CitySlug[]).map((c) => [c, CITIES[c].name, `${CITIES[c].region}`])].map(
+              {[["", "Anywhere", `All ${Object.keys(CITIES).length} cities`], ...(Object.keys(CITIES) as CitySlug[]).map((c) => [c, CITIES[c].name, `${CITIES[c].region}`])].map(
                 ([value, name, hint]) => (
                   <li key={value}>
                     <button

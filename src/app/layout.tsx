@@ -1,16 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Bodoni_Moda, Geist } from "next/font/google";
+import { Fraunces, Geist } from "next/font/google";
 import { AskPique } from "@/components/AskPique";
 import { CookieBanner } from "@/components/CookieBanner";
 import { Tracking } from "@/components/Tracking";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
-import { SITE, STATS } from "@/lib/site";
+import { CITIES, SITE, STATS } from "@/lib/site";
 import "./globals.css";
 
-// Same type as the owner site (pique-management): Bodoni Moda for display, Geist for text.
-const bodoni = Bodoni_Moda({ subsets: ["latin"], variable: "--font-bodoni", axes: ["opsz"] });
+// Fraunces for headings (Katrina 12-01: the thin Bodoni Moda was hard to read), Geist for text.
+const display = Fraunces({ subsets: ["latin"], variable: "--font-display-face", axes: ["opsz", "SOFT"] });
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 
 export const metadata: Metadata = {
@@ -38,7 +38,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-CA" className={`${bodoni.variable} ${geist.variable}`}>
+    <html lang="en-CA" className={`${display.variable} ${geist.variable}`}>
       <head>
         {/* Lets the scroll-reveal CSS hide content only when JS is running. */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
@@ -53,9 +53,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             telephone: SITE.phone.e164,
             email: SITE.email,
             foundingDate: String(STATS.since),
+            sameAs: SITE.socials.map((x) => x.url),
             url: SITE.url,
             description: SITE.description,
-            areaServed: ["Edmonton", "Canmore", "Calgary"].map((c) => ({ "@type": "City", name: `${c}, Alberta` })),
+            areaServed: Object.values(CITIES).map((c) => ({ "@type": "City", name: `${c.name}, ${c.region}` })),
           }}
         />
         <Header />

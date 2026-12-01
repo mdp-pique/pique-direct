@@ -29,6 +29,8 @@ export type HospitableProperty = {
   room_details?: { type: string; beds: { type: string; quantity: number }[] }[];
   property_type: string | null;
   room_type: string | null;
+  // Joint listings: the whole house is the parent, each unit (main floor, basement) a child.
+  parent_child?: { type?: "parent" | "child" | null; parent?: string | null; children?: string[] } | null;
   tags?: string[];
   house_rules?: {
     pets_allowed: boolean;

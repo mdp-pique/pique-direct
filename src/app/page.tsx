@@ -57,17 +57,17 @@ export default async function Home() {
         {hero && (
           <Image src={hero} alt="" fill priority sizes="100vw" className="kenburns object-cover opacity-80" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/35" />
         <div className="relative mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6 sm:pb-24">
           <p className="settle text-sm text-on-dark/80">
-            Edmonton · Canmore · Calgary
+            {Object.values(CITIES).map((c) => c.name).join(" · ")}
           </p>
-          <h1 className="font-display settle mt-4 max-w-4xl text-5xl leading-[0.95] sm:text-7xl lg:text-8xl" style={{ animationDelay: "150ms" }}>
+          <h1 className="font-display settle mt-4 max-w-4xl text-5xl leading-[1.02] [text-shadow:0_2px_24px_rgba(0,0,0,0.45)] sm:text-7xl lg:text-8xl" style={{ animationDelay: "150ms" }}>
             Stay somewhere worth remembering.
           </h1>
           <p className="settle mt-6 max-w-xl text-base text-on-dark/85 sm:text-lg" style={{ animationDelay: "350ms" }}>
-            {properties.length > 2 ? `${properties.length} stays` : "Stays"} with private hot tubs, saunas and
-            mountain views, booked directly with the people who host them.
+            {properties.length > 2 ? `${properties.length} homes and suites` : "Homes and suites"} across {Object.keys(CITIES).length} cities, with private hot tubs, saunas and
+            mountain and lake views, booked directly with the people who host them.
           </p>
           <div className="fade mt-8 max-w-4xl" style={{ animationDelay: "550ms" }}>
             <SearchBar variant="hero" />
@@ -79,7 +79,7 @@ export default async function Home() {
       <section aria-label="Our track record" className="border-b border-rule bg-snow-2">
         <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 text-center sm:px-6 md:grid-cols-4">
           {[
-            [`Since ${STATS.since}`, "hosting in Alberta"],
+            [`Since ${STATS.since}`, "hosting guests"],
             [STATS.stays.toLocaleString("en-CA"), "stays hosted"],
             [`★ ${rating(STATS.airbnb.rating)}`, `${STATS.airbnb.reviews.toLocaleString("en-CA")} Airbnb reviews`],
             [`★ ${rating(STATS.google.rating)}`, `${STATS.google.reviews.toLocaleString("en-CA")} Google reviews`],
@@ -129,7 +129,7 @@ export default async function Home() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-6 text-white">
                   <p className="text-xs text-white/70">
-                    {c.count} {c.count === 1 ? "stay" : "stays"}
+                    {c.count} {c.count === 1 ? "place" : "places"} to stay
                   </p>
                   <p className="font-display mt-1 text-4xl">{c.name}</p>
                 </div>

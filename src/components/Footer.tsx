@@ -49,13 +49,26 @@ export function Footer() {
           <p className="text-xs font-semibold text-mist">Talk to us</p>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
-              Call or text <a className="hover:text-river-2" href={`tel:${SITE.phone.e164}`}>{SITE.phone.display}</a>
+              Call or text{" "}
+              <a className="text-river underline underline-offset-2 hover:text-river-2" href={`tel:${SITE.phone.e164}`}>
+                {SITE.phone.display}
+              </a>
             </li>
             <li>
-              <a className="hover:text-river-2" href={`mailto:${SITE.email}`}>{SITE.email}</a>
+              Email{" "}
+              <a className="text-river underline underline-offset-2 hover:text-river-2" href={`mailto:${SITE.email}`}>
+                {SITE.email}
+              </a>
             </li>
             <li>
               <Link className="hover:text-river-2" href="/contact">All contact options</Link>
+            </li>
+            <li className="flex gap-4 pt-2">
+              {SITE.socials.map((x) => (
+                <a key={x.name} className="hover:text-river-2" href={x.url} target="_blank" rel="noopener noreferrer me">
+                  {x.name}
+                </a>
+              ))}
             </li>
             <li className="pt-2">
               <a className="hover:text-river-2" href={SITE.ownerSite}>Own a home? List it with us →</a>

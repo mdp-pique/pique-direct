@@ -1,18 +1,22 @@
-// Guests see Pique Lifestyle; owners see Pique Properties (piqueproperties.com).
-// Michael Stead 11-25, MDP agreed. The company behind both is Pique Properties Inc.
+// One brand on both sites: Pique Properties (MDP 12-01, after Katrina found
+// "Pique Lifestyle" confusing). piquelifestyle.com is only this site's address.
 export const SITE = {
-  name: "Pique Lifestyle",
-  shortName: "Pique Lifestyle",
+  name: "Pique Properties",
+  shortName: "Pique Properties",
   legalName: "Pique Properties Inc.",
-  tagline: "Design-forward stays in Edmonton, Canmore and Calgary",
+  tagline: "Design-forward stays in Edmonton, Canmore, Calgary and Kelowna",
   description:
-    "Book Pique Lifestyle stays directly: hot tubs, saunas, mountain views and city stays across Edmonton, Canmore and Calgary, with live pricing, no platform service fee and a local team on call.",
+    "Book Pique Properties homes directly: hot tubs, saunas, mountain views and city stays across Edmonton, Canmore, Calgary and Kelowna, with live pricing, no platform service fee and a local team on call.",
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://piquelifestyle.com").replace(/\/$/, ""),
   locale: "en_CA",
   // Main line for calls and texts (from piquelifestyle.com).
   phone: { e164: "+17802300267", display: "1-780-230-0267" },
   email: "info@piquepropertiesinc.com",
   ownerSite: "https://piqueproperties.com",
+  socials: [
+    { name: "Instagram", url: "https://www.instagram.com/piquepropertiesinc/" },
+    { name: "Facebook", url: "https://www.facebook.com/PiqueProperties" },
+  ],
 };
 
 // Track record, same figures and sources as the owner site (pique-management
@@ -26,7 +30,7 @@ export const STATS = {
   asOf: "October 2026",
 };
 
-export type CitySlug = "edmonton" | "canmore" | "calgary";
+export type CitySlug = "edmonton" | "canmore" | "calgary" | "kelowna";
 
 export const CITIES: Record<
   CitySlug,
@@ -52,7 +56,19 @@ export const CITIES: Record<
     headline: "Calgary, close to everything",
     intro: "Comfortable, well-equipped homes in Calgary, an hour from the mountains.",
   },
+  kelowna: {
+    name: "Kelowna",
+    region: "British Columbia",
+    headline: "Kelowna, in the Okanagan",
+    intro: "Lake views, a heated pool and hot tub in the heart of the Okanagan, close to wineries, beaches and Okanagan Lake.",
+  },
 };
+
+// "Edmonton, Canmore, Calgary and Kelowna"
+export const CITY_LIST = (() => {
+  const n = Object.values(CITIES).map((c) => c.name);
+  return `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;
+})();
 
 export function cityFromName(name: string | null | undefined): CitySlug | null {
   const key = (name ?? "").trim().toLowerCase();

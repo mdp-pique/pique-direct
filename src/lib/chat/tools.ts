@@ -2,7 +2,7 @@ import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { AMENITY_FILTERS, SPACE_ORDER } from "../filters";
 import { DEFAULT_PARTY, type Party } from "../party";
-import { SPACE_TYPES, findPropertyBySlug, getReviews, uniqueAmenities, type SpaceType } from "../properties";
+import { SPACE_TYPES, findPropertyBySlug, getReviews, spaceLabel, uniqueAmenities, type SpaceType } from "../properties";
 import { priceStay } from "../quote";
 import { searchHomes } from "../search";
 import { cityFromName } from "../site";
@@ -110,7 +110,7 @@ export async function runTool(name: string, input: Record<string, unknown>, ctx:
         return {
           name: p.title,
           url: propertyHref(p),
-          type: SPACE_TYPES[p.spaceType],
+          type: spaceLabel(p),
           city: p.cityName,
           sleeps: p.guests,
           bedrooms: p.bedrooms,
@@ -134,7 +134,7 @@ export async function runTool(name: string, input: Record<string, unknown>, ctx:
       return JSON.stringify({
         name: p.title,
         url: propertyHref(p),
-        type: SPACE_TYPES[p.spaceType],
+        type: spaceLabel(p),
         city: p.cityName,
         sleeps: p.guests,
         bedrooms: p.bedrooms,
