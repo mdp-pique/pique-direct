@@ -135,7 +135,7 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
 };
 
 export const getProperties = cache(
-  unstable_cache(loadProperties, ["public-properties-v7"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
+  unstable_cache(loadProperties, ["public-properties-v8"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
 );
 
 export async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>) {
@@ -267,7 +267,11 @@ export function toPublicProperty(p: HospitableProperty): PublicProperty | null {
   // a plain name ("Jungle Oasis") passes through unchanged.
   // The full Airbnb title, exactly as guests see it there (MDP 12-01). The web address
   // keeps the short name (homeName) so links stay short and don't change.
-  const airbnbTitle = (p.public_name || p.name).replace(/\s+/g, " ").trim();
+  // No emoji or symbols (Katrina 12-01: Airbnb doesn't allow them); each becomes a space.
+  const airbnbTitle = (p.public_name || p.name)
+    .replace(/[\p{Extended_Pictographic}\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   const title = NAMES[p.id] ?? airbnbTitle;
   const shortName = NAMES[p.id] ?? homeName(airbnbTitle);
   const lat = Number(p.address.coordinates?.latitude);
