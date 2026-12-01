@@ -5,7 +5,7 @@ import { DEFAULT_PARTY, type Party } from "../party";
 import { SPACE_TYPES, findPropertyBySlug, getReviews, spaceLabel, uniqueAmenities, type SpaceType } from "../properties";
 import { priceStay } from "../quote";
 import { searchHomes } from "../search";
-import { cityFromName } from "../site";
+import { CITIES, cityFromName } from "../site";
 import { propertyHref } from "../urls";
 
 // Ask Pique's only tools. Each reads the same public-only data the pages use
@@ -25,7 +25,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
       type: "object",
       additionalProperties: false,
       properties: {
-        city: { type: ["string", "null"], enum: ["edmonton", "canmore", "calgary", null] },
+        city: { type: ["string", "null"], enum: [...(Object.keys(CITIES) as string[]), null] },
         checkin: { ...DATE, type: ["string", "null"] },
         checkout: { ...DATE, type: ["string", "null"] },
         adults: { type: "integer" },
