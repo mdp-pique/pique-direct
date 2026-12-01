@@ -135,7 +135,7 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
 };
 
 export const getProperties = cache(
-  unstable_cache(loadProperties, ["public-properties-v6"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
+  unstable_cache(loadProperties, ["public-properties-v7"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
 );
 
 export async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>) {
@@ -265,13 +265,17 @@ export function toPublicProperty(p: HospitableProperty): PublicProperty | null {
   if (!city) return null;
   // Hospitable's Direct title is a copy of the Airbnb one, so every title is cleaned;
   // a plain name ("Jungle Oasis") passes through unchanged.
-  const title = NAMES[p.id] ?? homeName(p.public_name || p.name);
+  // The full Airbnb title, exactly as guests see it there (MDP 12-01). The web address
+  // keeps the short name (homeName) so links stay short and don't change.
+  const airbnbTitle = (p.public_name || p.name).replace(/\s+/g, " ").trim();
+  const title = NAMES[p.id] ?? airbnbTitle;
+  const shortName = NAMES[p.id] ?? homeName(airbnbTitle);
   const lat = Number(p.address.coordinates?.latitude);
   const lng = Number(p.address.coordinates?.longitude);
   const { summary, highlights } = splitSummary(p.summary);
   return {
     id: p.id,
-    slug: `${slugify(title)}-${p.id.slice(0, 8)}`,
+    slug: `${slugify(shortName)}-${p.id.slice(0, 8)}`,
     city,
     cityName: CITIES[city].name,
     region: CITIES[city].region,
