@@ -18,7 +18,7 @@ export type InfoPage = {
 
 const phone = SITE.phone.display;
 const email = SITE.email;
-const UPDATED = "November 25, 2026";
+const UPDATED = "December 2, 2026";
 
 export const INFO_PAGES: InfoPage[] = [
   {
@@ -120,7 +120,7 @@ export const INFO_PAGES: InfoPage[] = [
           {
             list: [
               "Check-in from 4 PM. Check-out by 10 AM in Edmonton and Calgary, 11 AM in Canmore. Each home's page shows its exact times.",
-              "Early check-in can be requested, never guaranteed: 2 PM $20, noon $40, 10 AM $60, plus tax. We can't hold luggage before check-in.",
+              "Early check-in can be requested and depends on availability; it's never guaranteed. We can't hold luggage before check-in.",
               "Late check-out: there's a 30-minute grace period, then a $50 fee. More than 2 hours late is charged as an extra night.",
             ],
           },
@@ -131,7 +131,9 @@ export const INFO_PAGES: InfoPage[] = [
         body: [
           {
             list: [
+              "The person who books must be 21 or older and staying in the home.",
               "Only the guests on the booking may stay, up to the home's maximum. Every guest must be on the booking.",
+              "Anyone staying who isn't on the booking and wasn't approved by us is an unregistered guest: $40 per person plus tax, and they may be asked to leave.",
               "Extra guests beyond the number included in the price are $15 per person per night plus tax, already shown in your total when you book.",
               "No parties or events.",
               "Quiet hours are 10 PM to 7 AM.",
@@ -141,7 +143,11 @@ export const INFO_PAGES: InfoPage[] = [
       },
       {
         heading: "Smoking",
-        body: ["No smoking or vaping of any kind inside our homes. Evidence of smoking is a $500 fee plus tax."],
+        body: ["No smoking or vaping of any kind inside our homes. Evidence of smoking is a $250 fee plus tax."],
+      },
+      {
+        heading: "Leaving the home",
+        body: ["Please leave the home tidy. If it needs extra cleaning to be ready for the next guest, the extra hours are charged."],
       },
       {
         heading: "Before you arrive",
@@ -175,7 +181,7 @@ export const INFO_PAGES: InfoPage[] = [
         body: [
           "There's no security deposit and no separate damage waiver. Every stay is enrolled in damage protection through our partner Truvi, included in the cost of your stay, which covers up to $700 of accidental damage.",
           "Truvi also handles the ID verification you'll complete before check-in.",
-          "You're still responsible for damage beyond that cover, damage that isn't accidental, and fees under the house rules (for example smoking or a hot tub drain). Please tell us about any damage right away; an honest accident reported promptly is always easier to sort out.",
+          "You're still responsible for damage beyond that cover, damage that isn't accidental, and fees under the house rules (for example smoking or a hot tub drain). If damage protection doesn't cover all of it, we may charge the rest to the card used for the booking. Please tell us about any damage right away; an honest accident reported promptly is always easier to sort out.",
         ],
       },
     ],
@@ -212,7 +218,7 @@ export const INFO_PAGES: InfoPage[] = [
         body: [
           "Prices come live from our booking system. The total shown before checkout includes every fee and tax; nothing is added later.",
           "Some homes are request to book: we confirm your dates before the stay is booked. Payment is taken by Stripe through our booking system (Hospitable).",
-          "The person who books must be the person staying, and must verify their ID and sign the rental agreement before check-in instructions are sent.",
+          "The person who books must be 21 or older and staying in the home, and must verify their ID and sign the rental agreement before check-in instructions are sent.",
         ],
       },
       {
@@ -232,7 +238,7 @@ export const INFO_PAGES: InfoPage[] = [
       {
         heading: "Your stay",
         body: [
-          "We'll let you know before anyone enters the home during your stay, except in an emergency.",
+          "We'll give you notice before anyone enters the home during your stay, except in an emergency or a clear breach of the house rules or rental terms.",
           "Breaking the house rules (parties, extra guests, smoking, pets where they aren't allowed) can end your stay without a refund.",
           `Questions about these terms: ${email} or ${phone}.`,
         ],
@@ -335,7 +341,7 @@ export const INFO_PAGES: InfoPage[] = [
       { heading: "Is the price final?", body: ["Yes. The total before checkout includes cleaning, any extra-guest or pet fees, discounts and tax (11% in Alberta: GST and the Alberta Tourism Levy; BC taxes in Kelowna). Nothing is added later."] },
       { heading: "Is my payment secure?", body: ["Payment is handled by Stripe through our booking system; we never see your full card number."] },
       { heading: "What happens after I book?", body: ["You'll get a confirmation, then a link to verify your ID and sign a short rental agreement. Once both are done, we send check-in instructions and your door code before arrival."] },
-      { heading: "What are check-in and check-out times?", body: ["Check-in from 4 PM. Check-out by 10 AM in Edmonton and Calgary, 11 AM in Canmore (each home's page shows its times). Early check-in can be requested (fees from $20); see [House rules](/house-rules)."] },
+      { heading: "What are check-in and check-out times?", body: ["Check-in from 4 PM. Check-out by 10 AM in Edmonton and Calgary, 11 AM in Canmore (each home's page shows its times). Early check-in can be requested and depends on availability; see [House rules](/house-rules)."] },
       { heading: "Can I cancel?", body: [`Free cancellation up to ${CANCELLATION.fullDays} days before check-in, and 50% back up to ${CANCELLATION.halfDays} days before. See [Cancellation and refunds](/cancellation).`] },
       { heading: "Is there a security deposit?", body: ["No. Every stay includes damage protection through Truvi. See [Damage protection](/damage-protection)."] },
       { heading: "Can I bring my pet?", body: ["In homes marked Pet friendly, for $30 per night plus tax. See [Pets](/pets)."] },
