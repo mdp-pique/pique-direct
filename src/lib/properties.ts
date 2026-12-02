@@ -99,6 +99,8 @@ const HIDDEN_PROPERTY_IDS = new Set([
   "6e6fa212-532b-4a1f-bf28-0f4fe28c9769",
   "6ac89369-76b0-40f0-93b5-7df53ced1fb5",
   "93f7bfbc-addd-486e-b9ba-64322e2971c7",
+  // Olivia (The Altadore Executive, Calgary): bookings are spotty, keep it off the site (Michael 12-02).
+  "549918e1-27a1-4f4f-a71a-9380a410ea4a",
 ]);
 
 // The finished list (listing copy and cover photo included) is cached as one
@@ -135,7 +137,7 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
 };
 
 export const getProperties = cache(
-  unstable_cache(loadProperties, ["public-properties-v9"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
+  unstable_cache(loadProperties, ["public-properties-v10"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
 );
 
 export async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>) {
