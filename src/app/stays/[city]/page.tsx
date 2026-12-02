@@ -55,11 +55,22 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
         {c.intro}
       </p>
       {/* A plain-language fact line: easy for search snippets and AI answers to lift. */}
-      <p className="mt-4 text-sm text-mist">
-        {list.length} {list.length === 1 ? "place" : "places"} to stay in {c.name}
-        {hotTubs ? ` · ${hotTubs} with a hot tub` : ""}
-        {petFriendly ? ` · ${petFriendly} pet friendly` : ""}
-      </p>
+      {list.length > 0 ? (
+        <p className="mt-4 text-sm text-mist">
+          {list.length} {list.length === 1 ? "place" : "places"} to stay in {c.name}
+          {hotTubs ? ` · ${hotTubs} with a hot tub` : ""}
+          {petFriendly ? ` · ${petFriendly} pet friendly` : ""}
+        </p>
+      ) : (
+        // A city whose homes aren't open for booking yet (Kelowna, 12-02).
+        <p className="mt-6 max-w-2xl rounded-2xl bg-snow-2 px-5 py-4 text-basalt-soft">
+          Our {c.name} home isn&apos;t open for booking on this site just yet. Call or text{" "}
+          <a className="text-river underline underline-offset-2" href={`tel:${SITE.phone.e164}`}>
+            {SITE.phone.display}
+          </a>{" "}
+          and we&apos;ll help you plan a stay.
+        </p>
+      )}
       <div className="mt-8">
         <SearchBar initial={{ city }} />
       </div>
