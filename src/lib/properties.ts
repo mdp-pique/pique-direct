@@ -145,12 +145,17 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
   const today = new Date().toISOString().slice(0, 10);
   const horizon = new Date(Date.now() + 183 * 86_400_000).toISOString().slice(0, 10);
   const open = new Set<string>();
-  await mapLimit(list, 10, async (p) => {
+  let failed = 0;
+  await mapLimit(list, 6, async (p) => {
     // A failed calendar read leaves the home off (one retry): showing a home that can't be
     // booked is worse than missing one for an hour (audit 12-03, Lakeview Suite).
     const days = await getYearCalendar(p.id).catch(() => getYearCalendar(p.id)).catch(() => null);
+    if (!days) failed++;
     if (days?.some((d) => d.available && d.date >= today && d.date < horizon)) open.add(p.id);
   });
+  // Many failed reads means Hospitable is down or throttling: refuse to build a gutted list,
+  // so the cache and the pages already served keep the last good one.
+  if (failed > Math.max(3, list.length * 0.1)) throw new Error(`calendar reads failed for ${failed} of ${list.length} homes`);
   for (let i = list.length - 1; i >= 0; i--) if (!open.has(list[i].id)) list.splice(i, 1);
 
   await mapLimit(list, 8, async (p) => {
@@ -162,7 +167,7 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
 };
 
 export const getProperties = cache(
-  unstable_cache(loadProperties, ["public-properties-v11"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
+  unstable_cache(loadProperties, ["public-properties-v12"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
 );
 
 export async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>) {

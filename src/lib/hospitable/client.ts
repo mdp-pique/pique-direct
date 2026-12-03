@@ -26,15 +26,24 @@ async function call<T>(
 ): Promise<T> {
   const token = process.env.HOSPITABLE_API_TOKEN;
   if (!token) throw new Error("HOSPITABLE_API_TOKEN is not set");
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      ...init.headers,
-    },
-  });
+  const send = () =>
+    fetch(`${BASE}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        ...init.headers,
+      },
+    });
+  let res = await send();
+  // Reads are retried when Hospitable throttles (429) or hiccups (5xx): a build reads ~100
+  // calendars at once, and a lost read would drop that home from the site (12-03).
+  for (let attempt = 1; attempt <= 3 && (init.method ?? "GET") === "GET" && (res.status === 429 || res.status >= 500); attempt++) {
+    const wait = Math.min(Number(res.headers.get("retry-after")) * 1000 || attempt * 2000, 10_000);
+    await new Promise((r) => setTimeout(r, wait));
+    res = await send();
+  }
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     throw new HospitableError(res.status, `${init.method ?? "GET"} ${path} -> ${res.status} ${body.slice(0, 300)}`);
