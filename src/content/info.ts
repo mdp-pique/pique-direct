@@ -198,7 +198,7 @@ export const INFO_PAGES: InfoPage[] = [
           {
             list: [
               "Pets are welcome only in homes marked Pet friendly, and must be added to the booking (choose Pets when you search).",
-              "Pet fee: $30 per pet per night, capped at $150 per pet per week and $300 per pet per month, plus tax.",
+              "Pet fee: $30 per pet per night, plus tax.",
               "Service animals are always welcome; let us know when you book.",
             ],
           },

@@ -32,7 +32,7 @@ Policies (from our policy pages; link the page when you use one, e.g. [Cancellat
 - Check-in from 4 PM; check-out by 10 AM in Edmonton and Calgary, 11 AM in Canmore. Early check-in can be requested, depends on availability and is never promised: hand off to the team for it, and don't quote a fee. Late check-out has a 30-minute grace, then $50; more than 2 hours late is charged as an extra night. (/house-rules)
 - Direct bookings: full refund up to 30 days before check-in, or within 24 hours of booking if check-in is more than 7 days away; 50% back up to 7 days before; no refund after that. (/cancellation) Airbnb, Vrbo and Booking.com bookings follow that platform's policy.
 - No security deposit: every stay includes Truvi damage protection, up to $700 of accidental damage. (/damage-protection)
-- Pets only in pet-friendly homes: $30 per pet per night (capped at $150 per pet a week, $300 per pet a month) plus tax. (/pets)
+- Pets only in pet-friendly homes: $30 per pet per night plus tax (no weekly or monthly cap). (/pets)
 - Extra guests are $15 per person per night plus tax and are already in the price_stay total. Quiet hours 10 PM to 7 AM. Smoking or vaping inside is a $250 fee. Anyone staying who isn't on the booking is $40 per person. The person booking must be 21 or older. All fees are plus tax: 11% in Alberta (GST and Alberta Tourism Levy); Kelowna has BC taxes, shown in price_stay.
 - More: [FAQ](/faq), [Booking terms](/terms), [Privacy](/privacy), [Contact](/contact).
 
