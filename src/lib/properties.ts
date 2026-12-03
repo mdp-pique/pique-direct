@@ -86,8 +86,31 @@ const rawProperties = cache(async (): Promise<HospitableProperty[]> => {
     p.licence = p.licence ?? findLicence(body, pick(copy.summary));
     if (body) p.description = body;
   });
+  // Never publish a street address (audit 12-03: Airbnb neighbourhood copy named the street on 8 homes).
+  for (const p of list) {
+    p.description = stripAddresses(p.description);
+    p.summary = stripAddresses(p.summary);
+  }
   return list;
 });
+
+// A sentence naming a street address ("10426 126 St NW", "4003 Charles Place SW") is dropped whole.
+const STREET =
+  /\b\d{3,6}[a-z]?\s+(?:\d{1,3}[a-z]?\s+|(?:[A-Z][\w'-]*\s+){1,3})(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Pl|Place|Blvd|Boulevard|Way|Cres|Crescent|Ct|Court|Trail|Trl|Lane|Ln|Close|Gate|Link|Bay|Terrace|Mews|Wynd|Heights|Green|Grove)\b\.?(?:\s+(?:NW|NE|SW|SE))?/;
+function stripAddresses(text: string | null): string | null {
+  if (!text || !STREET.test(text)) return text;
+  return text
+    .split("\n")
+    .map((line) =>
+      STREET.test(line)
+        ? line
+            .split(/(?<=[.!?])\s+/)
+            .filter((s) => !STREET.test(s))
+            .join(" ")
+        : line,
+    )
+    .join("\n");
+}
 
 // Listings still live in Hospitable that must never show or be bookable here.
 // Spruce 1BDRM / 2 BDRM / Joint Listing: no longer managed (Laurice 11-04).
@@ -123,8 +146,10 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
   const horizon = new Date(Date.now() + 183 * 86_400_000).toISOString().slice(0, 10);
   const open = new Set<string>();
   await mapLimit(list, 10, async (p) => {
-    const days = await getYearCalendar(p.id).catch(() => null);
-    if (!days || days.some((d) => d.available && d.date >= today && d.date < horizon)) open.add(p.id);
+    // A failed calendar read leaves the home off (one retry): showing a home that can't be
+    // booked is worse than missing one for an hour (audit 12-03, Lakeview Suite).
+    const days = await getYearCalendar(p.id).catch(() => getYearCalendar(p.id)).catch(() => null);
+    if (days?.some((d) => d.available && d.date >= today && d.date < horizon)) open.add(p.id);
   });
   for (let i = list.length - 1; i >= 0; i--) if (!open.has(list[i].id)) list.splice(i, 1);
 
@@ -137,7 +162,7 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
 };
 
 export const getProperties = cache(
-  unstable_cache(loadProperties, ["public-properties-v10"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
+  unstable_cache(loadProperties, ["public-properties-v11"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
 );
 
 export async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>) {
@@ -213,7 +238,9 @@ export async function getPropertiesInCity(city: CitySlug) {
 // Slugs end in the first 8 characters of the Hospitable id, so a renamed
 // listing keeps working: the page redirects to the new slug instead of 404ing.
 export async function findPropertyBySlug(slug: string) {
-  const key = slug.slice(-8);
+  const m = /-([0-9a-f]{8})$/.exec(slug);
+  if (!m) return null;
+  const key = m[1];
   return (await getProperties()).find((p) => p.id.startsWith(key)) ?? null;
 }
 

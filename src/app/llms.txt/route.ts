@@ -13,7 +13,7 @@ export async function GET() {
     "",
     `> ${SITE.description}`,
     "",
-    "Every home below can be booked directly on this site. Each page shows live availability, nightly prices and a full price breakdown (fees, taxes, discounts) before checkout. Checkout is handled securely by Stripe.",
+    "Every home below can be booked directly on this site. Each page shows live availability and, once dates are picked, the full price breakdown (fees, taxes, discounts) before checkout. Checkout is handled securely by Stripe.",
     "",
   ];
   for (const city of Object.keys(CITIES) as CitySlug[]) {

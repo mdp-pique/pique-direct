@@ -19,7 +19,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   {
     name: "search_homes",
     description:
-      "Find homes. With checkin and checkout, returns only homes free for the whole stay. Returns up to 8. Has no prices: use price_stay for those.",
+      "Find homes. With checkin and checkout, returns only homes free for the whole stay. Returns up to 8 (total_matches says how many fit). To check one home the guest named, pass its name: it is matched first. Has no prices: use price_stay for those.",
     strict: true,
     input_schema: {
       type: "object",
@@ -34,8 +34,9 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
         pets: { type: "integer" },
         home_type: { type: ["string", "null"], enum: [...SPACE_ORDER, null], description: Object.entries(SPACE_TYPES).map(([k, v]) => `${k} = ${v}`).join(", ") },
         amenities: { type: "array", items: { type: "string", enum: AMENITY_LABELS } },
+        name: { type: ["string", "null"], description: "Part of a home's name the guest mentioned, or null" },
       },
-      required: ["city", "checkin", "checkout", "adults", "children", "infants", "pets", "home_type", "amenities"],
+      required: ["city", "checkin", "checkout", "adults", "children", "infants", "pets", "home_type", "amenities", "name"],
     },
   },
   {
@@ -105,7 +106,12 @@ export async function runTool(name: string, input: Record<string, unknown>, ctx:
         type,
         amenities,
       });
-      const homes = results.slice(0, 8).map(({ p }) => {
+      // A home the guest named goes first, so it is never cut by the 8-home limit.
+      const named = str(input.name)?.toLowerCase().trim();
+      const ordered = named
+        ? [...results.filter(({ p }) => p.title.toLowerCase().includes(named)), ...results.filter(({ p }) => !p.title.toLowerCase().includes(named))]
+        : results;
+      const homes = ordered.slice(0, 8).map(({ p }) => {
         ctx.linkedHomes.add(propertyHref(p));
         return {
           name: p.title,

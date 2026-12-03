@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { TRACKING_ENABLED } from "@/lib/track";
 
@@ -49,7 +50,7 @@ export function CookieBanner() {
     <div role="dialog" aria-label="Cookie settings" className="fixed inset-x-3 bottom-3 z-[55] mx-auto max-w-2xl rounded-2xl border border-rule bg-snow p-5 text-basalt shadow-2xl sm:p-6">
       <p className="text-[15px] leading-relaxed">
         We&rsquo;d like to use cookies for Google Analytics and our ad and marketing tools (Google, Meta, HighLevel) to see how the site is used and measure our ads. They only run if you accept.{" "}
-        {PRIVACY_HREF && <a href={PRIVACY_HREF} className="underline underline-offset-2">Privacy Policy</a>}
+        {PRIVACY_HREF && <Link href={PRIVACY_HREF} className="underline underline-offset-2">Privacy Policy</Link>}
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" onClick={() => choose("accepted")} className="rounded-full bg-river px-5 py-2.5 text-[14px] font-medium text-on-dark">

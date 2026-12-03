@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { hasHospitableToken } from "@/lib/hospitable/client";
 import { getPropertyById, getYearCalendar } from "@/lib/properties";
 
-// Day-by-day availability and nightly price for the booking calendar, next 12 months.
+// Day-by-day availability for the booking calendar, next 12 months. No prices: the calendar's
+// nightly rates are Airbnb's, and only the direct quote is shown to guests.
 export async function GET(req: Request) {
   const id = new URL(req.url).searchParams.get("id") ?? "";
   if (!hasHospitableToken()) {
@@ -13,7 +14,13 @@ export async function GET(req: Request) {
   if (!property) return NextResponse.json({ error: "Unknown property" }, { status: 404 });
 
   try {
-    const days = await getYearCalendar(id);
+    const days = (await getYearCalendar(id)).map(({ date, available, minStay, noCheckin, noCheckout }) => ({
+      date,
+      available,
+      minStay,
+      noCheckin,
+      noCheckout,
+    }));
     return NextResponse.json(
       { currency: property.currency, days },
       { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } },

@@ -79,7 +79,7 @@ export async function priceStay(
     };
   } catch (e) {
     // Hospitable rejects dates that break availability or stay rules with a 4xx.
-    if (e instanceof HospitableError && e.status >= 400 && e.status < 500) {
+    if (e instanceof HospitableError && [400, 404, 409, 422].includes(e.status)) {
       return { ok: false, status: 409, error: "Those dates aren't available. Try different dates." };
     }
     console.error("quote", e);

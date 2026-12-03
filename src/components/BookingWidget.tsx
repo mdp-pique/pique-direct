@@ -8,7 +8,7 @@ import { DEFAULT_PARTY, describeParty, partyFromQuery, type Party } from "@/lib/
 import { GuestPicker } from "./GuestPicker";
 import { formatRange } from "./RangeCalendar";
 
-type Day = { date: string; available: boolean; price: number; minStay: number; noCheckin: boolean; noCheckout: boolean };
+type Day = { date: string; available: boolean; minStay: number; noCheckin: boolean; noCheckout: boolean };
 type Quote = {
   nights: number;
   bookingUrl: string;
@@ -90,6 +90,7 @@ export function BookingWidget({
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading flag for the request below
     setLoading(true);
     setQuoteError(null);
+    setQuote(null); // the old total and Book now link must not stay clickable for a different stay
     fetch("/api/quote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

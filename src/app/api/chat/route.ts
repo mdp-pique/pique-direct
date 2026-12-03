@@ -46,7 +46,9 @@ export async function POST(req: Request) {
     page?: string;
     propertyId?: string;
   } | null;
-  const turns = Array.isArray(body?.turns) ? body!.turns : [];
+  const turns = (Array.isArray(body?.turns) ? body!.turns : []).filter(
+    (t): t is Turn => Boolean(t) && typeof t === "object" && typeof t.content === "string",
+  );
   const last = turns.at(-1);
   if (!body?.chatId || !UUID.test(body.chatId) || !last || last.role !== "guest" || typeof last.content !== "string") {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
@@ -66,7 +68,7 @@ export async function POST(req: Request) {
   while (messages.length && messages[0].role !== "user") messages.shift();
   const historyLen = messages.length;
   const dateNote = `Today is ${new Date().toLocaleDateString("en-CA", { timeZone: "America/Edmonton", weekday: "long", year: "numeric", month: "long", day: "numeric" })} (Edmonton time).${
-    body.page ? ` The guest is on ${body.page.slice(0, 200)}.` : ""
+    typeof body.page === "string" && /^\/[a-z0-9/_-]{0,120}$/i.test(body.page) ? ` The guest is on ${body.page}.` : ""
   }`;
 
   const client = new Anthropic();
@@ -193,6 +195,7 @@ export async function POST(req: Request) {
 
 function keepOwnLinks(text: string) {
   return text.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label: string, href: string) => {
+    if (href.includes("\\")) return label;
     if (href.startsWith("/") && !href.startsWith("//")) return m;
     if (href.startsWith(SITE.url)) return `[${label}](${href.slice(SITE.url.length) || "/"})`;
     return label;

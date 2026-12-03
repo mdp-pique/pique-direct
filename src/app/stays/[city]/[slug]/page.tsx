@@ -67,7 +67,7 @@ export default async function PropertyPage({ params }: Params) {
           description: [...p.summary, ...p.description.slice(0, 2)].join(" "),
           brand: { "@type": "Brand", name: SITE.name },
           image: images.slice(0, 12).map((i) => i.url),
-          address: { "@type": "PostalAddress", addressLocality: p.cityName, addressRegion: "AB", addressCountry: "CA" },
+          address: { "@type": "PostalAddress", addressLocality: p.cityName, addressRegion: p.city === "kelowna" ? "BC" : "AB", addressCountry: "CA" },
           ...(p.geo ? { latitude: p.geo.lat, longitude: p.geo.lng } : {}),
           checkinTime: p.checkin ?? undefined,
           checkoutTime: p.checkout ?? undefined,

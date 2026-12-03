@@ -14,10 +14,13 @@ export const metadata: Metadata = { title: "Search stays", robots: { index: fals
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-type Search = Record<string, string | undefined>;
+type Search = Record<string, string | string[] | undefined>;
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const sp = await searchParams;
+  // A repeated parameter (?city=a&city=b) arrives as an array: use the first.
+  const sp = Object.fromEntries(
+    Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]),
+  ) as Record<string, string | undefined>;
   const city = cityFromName(sp.city);
   const party = partyFromQuery((k) => sp[k]);
   const hasDates = DATE.test(sp.checkin ?? "") && DATE.test(sp.checkout ?? "") && sp.checkout! > sp.checkin!;
@@ -88,7 +91,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       </h1>
       <p className="mt-2 text-basalt-soft">
         For {describeParty(party)}
-        {when}.{!hasDates && " Add dates to see only the homes that are free, with prices."}
+        {when}.{!hasDates && " Add dates to see only the homes that are free."}
       </p>
 
       {results.length === 0 ? (
