@@ -80,6 +80,12 @@ export function Footer() {
         © {new Date().getFullYear()} {SITE.legalName}
         <CookieSettingsLink className="ml-4 hover:text-basalt" />
       </p>
+      <p className="-mt-6 pb-8 text-center text-xs text-mist">
+        Website by{" "}
+        <a className="hover:text-basalt" href="https://www.socialaimsolutions.com/">
+          Social AiM Solutions
+        </a>
+      </p>
     </footer>
   );
 }
