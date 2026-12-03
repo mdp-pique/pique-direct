@@ -198,7 +198,7 @@ export const INFO_PAGES: InfoPage[] = [
           {
             list: [
               "Pets are welcome only in homes marked Pet friendly, and must be added to the booking (choose Pets when you search).",
-              "Pet fee: $30 per night, capped at $150 per week and $300 per month, plus tax.",
+              "Pet fee: $30 per pet per night, capped at $150 per pet per week and $300 per pet per month, plus tax.",
               "Service animals are always welcome; let us know when you book.",
             ],
           },
@@ -345,7 +345,7 @@ export const INFO_PAGES: InfoPage[] = [
       { heading: "What are check-in and check-out times?", body: ["Check-in from 4 PM. Check-out by 10 AM in Edmonton and Calgary, 11 AM in Canmore (each home's page shows its times). Early check-in can be requested and depends on availability; see [House rules](/house-rules)."] },
       { heading: "Can I cancel?", body: [`Free cancellation up to ${CANCELLATION.fullDays} days before check-in, and 50% back up to ${CANCELLATION.halfDays} days before. See [Cancellation and refunds](/cancellation).`] },
       { heading: "Is there a security deposit?", body: ["No. Every stay includes damage protection through Truvi. See [Damage protection](/damage-protection)."] },
-      { heading: "Can I bring my pet?", body: ["In homes marked Pet friendly, for $30 per night plus tax. See [Pets](/pets)."] },
+      { heading: "Can I bring my pet?", body: ["In homes marked Pet friendly, for $30 per pet per night plus tax. See [Pets](/pets)."] },
       { heading: "Do you have cribs?", body: ["Yes, pack 'n plays are free. Add an infant when you book and we'll have one ready."] },
       { heading: "Can I have a party?", body: ["No parties or events in any of our homes."] },
       { heading: "Who do I contact during my stay?", body: [`Call or text ${phone}, any time for anything urgent.`] },
