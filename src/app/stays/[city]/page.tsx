@@ -77,7 +77,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
       <div className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((p, i) => (
           <Reveal key={p.id} delay={(i % 3) * 80}>
-            <PropertyCard p={p} priority={i < 3} />
+            <PropertyCard p={p} priority={i < 3} showPrice />
           </Reveal>
         ))}
       </div>

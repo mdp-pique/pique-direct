@@ -18,6 +18,9 @@ export type PricedStay = {
   // false = request to book: the team approves before the stay is confirmed.
   instantBook: boolean;
   total: string;
+  // The stay price before taxes, in cents, for the search cards' per-night figure.
+  stayCents: number;
+  currency: string;
 };
 export type PriceError = { ok: false; status: number; error: string };
 
@@ -76,6 +79,8 @@ export async function priceStay(
       savings: discounts.length ? money(discounts.reduce((a, x) => a + Math.abs(x.amount), 0)) : undefined,
       instantBook: q.instant_book_applies === true,
       total: money(f.totals.total.amount),
+      stayCents,
+      currency: q.currency || property.currency || "CAD",
     };
   } catch (e) {
     // Hospitable rejects dates that break availability or stay rules with a 4xx.

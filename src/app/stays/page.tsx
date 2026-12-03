@@ -36,7 +36,7 @@ export default async function Stays() {
             <div className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((p, i) => (
                 <Reveal key={p.id} delay={(i % 3) * 80}>
-                  <PropertyCard p={p} />
+                  <PropertyCard p={p} showPrice />
                 </Reveal>
               ))}
             </div>
