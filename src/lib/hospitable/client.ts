@@ -33,10 +33,15 @@ async function call<T>(
   const token = process.env.HOSPITABLE_API_TOKEN;
   if (!token) throw new Error("HOSPITABLE_API_TOKEN is not set");
   const isGet = (init.method ?? "GET") === "GET";
+  // While Vercel builds the site every page is prerendered at once, so every read is patient then.
+  const patient = opts.patient || process.env.NEXT_PHASE === "phase-production-build";
+  // The background build waits up to 30 s a read (it reads ~100 calendars at once and Hospitable
+  // slows down under that); a guest-facing read gives up after 8 s, a quote after 12 s.
+  const timeout = patient ? 30_000 : isGet ? 8_000 : 12_000;
   const send = () =>
     fetch(`${BASE}${path}`, {
       ...init,
-      signal: AbortSignal.timeout(isGet ? 8_000 : 12_000),
+      signal: AbortSignal.timeout(timeout),
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
@@ -44,14 +49,25 @@ async function call<T>(
         ...init.headers,
       },
     });
-  const retries = opts.patient ? 3 : 1;
-  const maxWait = opts.patient ? 10_000 : 2_000;
-  let res = await send();
-  // Reads are retried when Hospitable throttles (429) or hiccups (5xx). Quotes (POST) never are.
-  for (let attempt = 1; attempt <= retries && isGet && (res.status === 429 || res.status >= 500); attempt++) {
-    const wait = Math.min(Number(res.headers.get("retry-after")) * 1000 || attempt * 2000, maxWait);
+  const retries = isGet ? (patient ? 3 : 1) : 0;
+  const maxWait = patient ? 10_000 : 2_000;
+  // Reads are retried when Hospitable throttles (429), hiccups (5xx) or times out. Quotes (POST) never are.
+  let res: Response | null = null;
+  for (let attempt = 0; ; attempt++) {
+    let failure: unknown = null;
+    try {
+      res = await send();
+    } catch (e) {
+      failure = e;
+      res = null;
+    }
+    const retryable = !res || res.status === 429 || res.status >= 500;
+    if (!retryable || attempt >= retries) {
+      if (!res) throw failure;
+      break;
+    }
+    const wait = Math.min((res && Number(res.headers.get("retry-after")) * 1000) || (attempt + 1) * 2000, maxWait);
     await new Promise((r) => setTimeout(r, wait));
-    res = await send();
   }
   if (!res.ok) {
     const body = await res.text().catch(() => "");
