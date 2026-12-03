@@ -4,7 +4,8 @@ import { PropertyCard } from "@/components/PropertyCard";
 import { Reveal } from "@/components/Reveal";
 import { getProperties, getReviews, mapLimit } from "@/lib/properties";
 import { SearchBar } from "@/components/SearchBar";
-import { CITIES, STATS, type CitySlug } from "@/lib/site";
+import { CITIES, type CitySlug } from "@/lib/site";
+import { getStats } from "@/lib/stats";
 
 // Ratings to one decimal, rounded down (same rule as the owner site).
 const rating = (r: number) => (Math.floor(r * 10) / 10).toFixed(1);
@@ -32,6 +33,7 @@ const FAQ = [
 ];
 
 export default async function Home() {
+  const STATS = await getStats();
   const properties = await getProperties();
   const counts = (Object.keys(CITIES) as CitySlug[]).map((c) => ({
     slug: c,
@@ -78,8 +80,14 @@ export default async function Home() {
       {/* Track record (Michael Stead 11-25: show we're a real, established company). */}
       <section aria-label="Our track record" className="border-b border-rule bg-snow-2">
         <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 text-center sm:px-6 md:grid-cols-4">
+          {/* Michael Stead 12-03: reads "Hosting guests since 2018". */}
+          {/* The label sits above so the year lines up with the other figures. */}
+          <div className="relative">
+            <dt className="sr-only">Hosting guests since</dt>
+            <dd className="absolute inset-x-0 -top-5 text-xs text-basalt-soft" aria-hidden>Hosting guests since</dd>
+            <dd className="font-display text-3xl">{STATS.since}</dd>
+          </div>
           {[
-            [`Since ${STATS.since}`, "hosting guests"],
             [STATS.stays.toLocaleString("en-CA"), "stays hosted"],
             [`★ ${rating(STATS.airbnb.rating)}`, `${STATS.airbnb.reviews.toLocaleString("en-CA")} Airbnb reviews`],
             [`★ ${rating(STATS.google.rating)}`, `${STATS.google.reviews.toLocaleString("en-CA")} Google reviews`],

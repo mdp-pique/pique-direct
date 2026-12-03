@@ -21,13 +21,14 @@ export const SITE = {
 
 // Track record, same figures and sources as the owner site (pique-management
 // src/content/stats.ts, Positioning Brief Oct 28). Exact counts; ratings to one
-// decimal, rounded down. Update both sites together.
+// decimal, rounded down. These are the fallback: the pages show live figures
+// from getStats() (src/lib/stats.ts).
 export const STATS = {
   since: 2018,
   stays: 11494, // Hospitable, Oct 2018 to Oct 14 2026
-  airbnb: { rating: 4.8, reviews: 9778 },
+  airbnb: { rating: 4.8, reviews: 9867 },
   google: { rating: 4.8, reviews: 563 },
-  asOf: "October 2026",
+  asOf: "November 20, 2026",
 };
 
 export type CitySlug = "edmonton" | "canmore" | "calgary" | "kelowna";

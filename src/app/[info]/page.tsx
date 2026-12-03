@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { INFO_BY_SLUG, INFO_PAGES, type Block } from "@/content/info";
+import { getStats } from "@/lib/stats";
 
 // About, contact, FAQ and the policy pages, all from src/content/info.ts.
 export const dynamicParams = false;
@@ -19,11 +20,22 @@ export default async function InfoPage({ params }: { params: Promise<{ info: str
   const page = INFO_BY_SLUG.get((await params).info);
   if (!page) notFound();
   const faq = page.slug === "faq";
+  const STATS = await getStats();
+  const r1 = (r: number) => (Math.floor(r * 10) / 10).toFixed(1);
+  const fill: Record<string, string> = {
+    stays: STATS.stays.toLocaleString("en-CA"),
+    airbnbRating: r1(STATS.airbnb.rating),
+    airbnbReviews: STATS.airbnb.reviews.toLocaleString("en-CA"),
+    googleRating: r1(STATS.google.rating),
+    googleReviews: STATS.google.reviews.toLocaleString("en-CA"),
+    asOf: STATS.asOf,
+  };
+  const fillStats = (t: string) => t.replace(/\{(\w+)\}/g, (m, k) => fill[k] ?? m);
   return (
     <article className="mx-auto max-w-3xl px-4 pb-8 pt-32 sm:px-6">
       <h1 className="font-display text-4xl leading-tight sm:text-5xl">{page.title}</h1>
       <p className="mt-3 text-sm text-mist">Updated {page.updated}</p>
-      {page.intro && <p className="mt-6 text-lg text-basalt-soft">{rich(page.intro)}</p>}
+      {page.intro && <p className="mt-6 text-lg text-basalt-soft">{rich(fillStats(page.intro))}</p>}
       <div className="mt-10 space-y-10">
         {page.sections.map((s, i) => (
           <section key={i}>

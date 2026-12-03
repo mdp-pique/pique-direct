@@ -26,7 +26,8 @@ export const INFO_PAGES: InfoPage[] = [
     title: "About us",
     description: `${SITE.name} is a local team hosting design-forward stays in ${CITY_LIST} since ${STATS.since}.`,
     updated: UPDATED,
-    intro: `We're a local team, based in Edmonton, that has hosted guests since ${STATS.since}: ${STATS.stays.toLocaleString("en-CA")} stays and counting, rated ${STATS.airbnb.rating} from ${STATS.airbnb.reviews.toLocaleString("en-CA")} Airbnb reviews and ${STATS.google.rating} from ${STATS.google.reviews.toLocaleString("en-CA")} Google reviews (as of ${STATS.asOf}).`,
+    // {stays} etc. are filled with the live figures when the page renders (fillStats).
+    intro: `We're a local team, based in Edmonton, that has hosted guests since ${STATS.since}: {stays} stays and counting, rated {airbnbRating} from {airbnbReviews} Airbnb reviews and {googleRating} from {googleReviews} Google reviews (as of {asOf}).`,
     sections: [
       {
         heading: "Who we are",
