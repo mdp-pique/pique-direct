@@ -6,7 +6,7 @@ import { propertyHref } from "@/lib/urls";
 import { Reveal } from "@/components/Reveal";
 import { SearchBar } from "@/components/SearchBar";
 import { getPropertiesInCity } from "@/lib/properties";
-import { CITIES, SITE, cityFromName } from "@/lib/site";
+import { CITIES, SHARE_IMAGE, SITE, cityFromName } from "@/lib/site";
 
 export const revalidate = 3600;
 
@@ -18,11 +18,18 @@ export async function generateMetadata({ params }: { params: Promise<{ city: str
   const city = cityFromName((await params).city);
   if (!city) return {};
   const c = CITIES[city];
-  const count = (await getPropertiesInCity(city)).length;
+  const list = await getPropertiesInCity(city);
+  const title = `${c.name} vacation rentals`;
+  const description = `${list.length} ${c.name} vacation rentals you can book directly. ${c.intro}`.slice(0, 300);
+  // Share picture: a home in this city (the site picture if none has a photo).
+  const cover = list.find((p) => p.heroImage)?.heroImage;
+  const images = cover ? [{ url: cover, alt: `A Pique Properties home in ${c.name}` }] : [SHARE_IMAGE];
   return {
-    title: `${c.name} vacation rentals`,
-    description: `${count} ${c.name} vacation rentals you can book directly. ${c.intro}`.slice(0, 300),
+    title,
+    description,
     alternates: { canonical: `/stays/${city}` },
+    openGraph: { type: "website", siteName: SITE.name, locale: SITE.locale, title: `${title} · ${SITE.name}`, description, url: `/stays/${city}`, images },
+    twitter: { card: "summary_large_image", title: `${title} · ${SITE.name}`, description, images },
   };
 }
 

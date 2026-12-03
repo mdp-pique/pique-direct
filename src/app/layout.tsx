@@ -6,7 +6,7 @@ import { Tracking } from "@/components/Tracking";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
-import { CITIES, SITE, STATS } from "@/lib/site";
+import { CITIES, SHARE_IMAGE, SITE, STATS } from "@/lib/site";
 import "./globals.css";
 
 // Fraunces for headings (Katrina 12-01: the thin Bodoni Moda was hard to read), Geist for text.
@@ -19,8 +19,8 @@ export const metadata: Metadata = {
   description: SITE.description,
   applicationName: SITE.name,
   alternates: { canonical: "/" },
-  openGraph: { type: "website", siteName: SITE.name, locale: SITE.locale },
-  twitter: { card: "summary_large_image" },
+  openGraph: { type: "website", siteName: SITE.name, locale: SITE.locale, images: [SHARE_IMAGE] },
+  twitter: { card: "summary_large_image", images: [SHARE_IMAGE] },
   robots: { index: true, follow: true, "max-image-preview": "large" },
   // Search Console / Bing Webmaster Tools ownership tags (HTML tag method); set in Vercel.
   verification: {

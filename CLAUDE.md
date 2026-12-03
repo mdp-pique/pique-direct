@@ -23,6 +23,7 @@ Live on piquelifestyle.com since 12-03 (DNS on GoDaddy: A @ and CNAME www to Ver
 - **Licence numbers** (public; MDP 11-25: show on every stay page): `findLicence()` reads "License Number: ..." from the listing text (it's dropped from the shown description), and `data/licences.json` (Hospitable id → number) fills in or corrects the rest. Shown under Good to know.
 - Property URLs end in the first 8 characters of the Hospitable id; a renamed listing 308-redirects to its new slug. Don't change the slug format without redirects.
 - Every page must stay readable without JS (crawlers and AI assistants): animations only toggle classes on server-rendered content.
+- **AI and search** (MDP 12-03, same as the owner site): `robots.ts` allows the search and AI crawlers, `/llms.txt` is the short map and `/llms-full.txt` the long one (every home's public facts, amenities and copy, plus every policy page; never prices, which only come from the live quote). Share picture: `SHARE_IMAGE` in `site.ts` (the Canmore hero) for every page without its own; city pages use a home in that city, home pages their own photos.
 
 ## Ask Pique (chat)
 - `src/components/AskPique.tsx` (floating chat, conversation kept in sessionStorage) → `POST /api/chat` (`src/app/api/chat/route.ts`): Claude (`claude-opus-5-5`, effort low, server-side fallbacks) in a manual tool loop, at most 6 tool rounds, 20 guest messages per chat, 1,000 characters per message, rough per-IP limit.

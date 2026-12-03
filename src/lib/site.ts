@@ -1,5 +1,13 @@
 // One brand on both sites: Pique Properties (MDP 12-01, after Katrina found
 // "Pique Lifestyle" confusing). piquelifestyle.com is only this site's address.
+/** The picture links to the home page, a city page or a policy page show in Slack, iMessage, Facebook and AI answers (the home page's hero). */
+export const SHARE_IMAGE = {
+  url: "https://assets.hospitable.com/property_images/1168688/Q3aNNWn45WWV5Mm8Lp19mW2EaDB1jtW9N4PNaHRO.jpg",
+  width: 1440,
+  height: 960,
+  alt: "Balcony at sunset facing the Three Sisters mountains in Canmore, at a Pique Properties home",
+};
+
 export const SITE = {
   name: "Pique Properties",
   shortName: "Pique Properties",
