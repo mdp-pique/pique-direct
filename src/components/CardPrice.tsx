@@ -7,11 +7,27 @@ type Price = { perNight: string; stay: string; nights: number; checkin: string; 
 const day = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
 
+// At most 4 price checks in flight from one page, so a fast scroll through 100 cards doesn't
+// fire 100 quotes at once (audit 12-03).
+const MAX_IN_FLIGHT = 4;
+let inFlight = 0;
+const waiting: (() => void)[] = [];
+async function queued<T>(job: () => Promise<T>): Promise<T> {
+  if (inFlight >= MAX_IN_FLIGHT) await new Promise<void>((r) => waiting.push(r));
+  inFlight++;
+  try {
+    return await job();
+  } finally {
+    inFlight--;
+    waiting.shift()?.();
+  }
+}
+
 // Fetches the card's real direct-booking price once it scrolls into view, so a page of 90
 // homes doesn't ask Hospitable for 90 quotes at once.
 export function CardPrice({ id, query }: { id: string; query?: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
-  const [state, setState] = useState<"idle" | "loading" | "none" | Price>("idle");
+  const [state, setState] = useState<"idle" | "loading" | "none" | "unavailable" | Price>("idle");
 
   useEffect(() => {
     const el = ref.current;
@@ -24,9 +40,10 @@ export function CardPrice({ id, query }: { id: string; query?: string }) {
         setState("loading");
         const q = new URLSearchParams(query ?? "");
         q.set("id", id);
-        fetch(`/api/card-price?${q}`)
-          .then((r) => (r.ok ? r.json() : null))
-          .then((j: Price | null) => live && setState(j ?? "none"))
+        const datesChosen = q.has("checkin") && q.has("checkout");
+        queued(() => fetch(`/api/card-price?${q}`))
+          .then(async (r) => (r.ok ? ((await r.json()) as Price) : r.status === 409 && datesChosen ? "unavailable" : "none"))
+          .then((j) => live && setState(j))
           .catch(() => live && setState("none"));
       },
       { rootMargin: "300px" },
@@ -51,6 +68,8 @@ export function CardPrice({ id, query }: { id: string; query?: string }) {
         </>
       ) : state === "loading" ? (
         <span className="text-mist">Checking price…</span>
+      ) : state === "unavailable" ? (
+        <span className="text-mist">Not available for these dates</span>
       ) : state === "none" ? (
         <span className="text-mist">Add dates to see the price</span>
       ) : null}

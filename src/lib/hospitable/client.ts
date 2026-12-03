@@ -20,15 +20,23 @@ export function hasHospitableToken() {
   return Boolean(process.env.HOSPITABLE_API_TOKEN);
 }
 
+// `patient` is for the background build of the home list, which reads ~100 calendars at once and
+// would drop a home on a lost read: up to 3 retries, waiting what Hospitable asks (max 10 s).
+// Everything a guest is waiting on (a page, a card price, the booking box) gets one short retry,
+// and every attempt is cut off after 8 s (12 s for a quote), so a throttled Hospitable can't
+// hold a page for a minute (audit 12-03).
 async function call<T>(
   path: string,
   init: RequestInit & { next?: { revalidate?: number | false; tags?: string[] } } = {},
+  opts: { patient?: boolean } = {},
 ): Promise<T> {
   const token = process.env.HOSPITABLE_API_TOKEN;
   if (!token) throw new Error("HOSPITABLE_API_TOKEN is not set");
+  const isGet = (init.method ?? "GET") === "GET";
   const send = () =>
     fetch(`${BASE}${path}`, {
       ...init,
+      signal: AbortSignal.timeout(isGet ? 8_000 : 12_000),
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
@@ -36,11 +44,12 @@ async function call<T>(
         ...init.headers,
       },
     });
+  const retries = opts.patient ? 3 : 1;
+  const maxWait = opts.patient ? 10_000 : 2_000;
   let res = await send();
-  // Reads are retried when Hospitable throttles (429) or hiccups (5xx): a build reads ~100
-  // calendars at once, and a lost read would drop that home from the site (12-03).
-  for (let attempt = 1; attempt <= 3 && (init.method ?? "GET") === "GET" && (res.status === 429 || res.status >= 500); attempt++) {
-    const wait = Math.min(Number(res.headers.get("retry-after")) * 1000 || attempt * 2000, 10_000);
+  // Reads are retried when Hospitable throttles (429) or hiccups (5xx). Quotes (POST) never are.
+  for (let attempt = 1; attempt <= retries && isGet && (res.status === 429 || res.status >= 500); attempt++) {
+    const wait = Math.min(Number(res.headers.get("retry-after")) * 1000 || attempt * 2000, maxWait);
     await new Promise((r) => setTimeout(r, wait));
     res = await send();
   }
@@ -68,6 +77,7 @@ export async function listProperties(): Promise<HospitableProperty[]> {
     const res = await call<{ data: HospitableProperty[]; meta?: { last_page?: number } }>(
       `/properties?per_page=100&page=${page}`,
       cached,
+      { patient: true },
     );
     out.push(...res.data);
     if (!res.meta?.last_page || page >= res.meta.last_page) break;
@@ -90,7 +100,7 @@ export type HospitableListingCopy = {
 // Null when the endpoint isn't available; callers keep the plain property text.
 export async function getPropertyCopy(uuid: string): Promise<HospitableListingCopy | null> {
   try {
-    const res = await call<{ data: HospitableListingCopy }>(`/properties/${uuid}/details`, cached);
+    const res = await call<{ data: HospitableListingCopy }>(`/properties/${uuid}/details`, cached, { patient: true });
     return res.data ?? null;
   } catch (e) {
     console.warn("property details unavailable", uuid, e instanceof Error ? e.message.slice(0, 120) : e);
@@ -98,8 +108,8 @@ export async function getPropertyCopy(uuid: string): Promise<HospitableListingCo
   }
 }
 
-export async function getPropertyImages(uuid: string): Promise<HospitableImage[]> {
-  const res = await call<{ data: HospitableImage[] }>(`/properties/${uuid}/images`, cached);
+export async function getPropertyImages(uuid: string, patient = false): Promise<HospitableImage[]> {
+  const res = await call<{ data: HospitableImage[] }>(`/properties/${uuid}/images`, cached, { patient });
   return res.data;
 }
 
@@ -114,10 +124,11 @@ export async function getPropertyReviews(
 }
 
 // Availability and prices move all day, so they are cached for minutes, not hours.
-export async function getCalendar(uuid: string, start: string, end: string): Promise<HospitableCalendarDay[]> {
+export async function getCalendar(uuid: string, start: string, end: string, patient = false): Promise<HospitableCalendarDay[]> {
   const res = await call<{ data: { days: HospitableCalendarDay[] } }>(
     `/properties/${uuid}/calendar?start_date=${start}&end_date=${end}`,
     { next: { revalidate: 300, tags: [HOSPITABLE_TAG] } },
+    { patient },
   );
   return res.data.days;
 }

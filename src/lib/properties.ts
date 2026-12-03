@@ -95,10 +95,27 @@ const rawProperties = cache(async (): Promise<HospitableProperty[]> => {
 });
 
 // A sentence naming a street address ("10426 126 St NW", "4003 Charles Place SW") is dropped whole.
-const STREET =
-  /\b\d{3,6}[a-z]?\s+(?:\d{1,3}[a-z]?\s+|(?:[A-Z][\w'-]*\s+){1,3})(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Pl|Place|Blvd|Boulevard|Way|Cres|Crescent|Ct|Court|Trail|Trl|Lane|Ln|Close|Gate|Link|Bay|Terrace|Mews|Wynd|Heights|Green|Grove)\b\.?(?:\s+(?:NW|NE|SW|SE))?/;
+// Numbered streets match in any case ("10426 126 st NW" was live on Chic Hideaway, audit 12-03); named
+// streets keep the capital letter so ordinary words aren't taken for a street name.
+const SUFFIX =
+  "(?:St|Street|Ave|Avenue|Rd|Road|Dr|Drive|Pl|Place|Blvd|Boulevard|Way|Cres|Crescent|Ct|Court|Trail|Trl|Lane|Ln|Close|Gate|Link|Bay|Terrace|Mews|Wynd|Heights|Green|Grove)";
+const NUMBERED = new RegExp(`\\b\\d{3,6}[a-z]?\\s+\\d{1,3}[a-z]?\\s+${SUFFIX}\\b\\.?(?:\\s+(?:NW|NE|SW|SE))?`, "i");
+const NAMED = new RegExp(`\\b\\d{3,6}[a-z]?\\s+(?:[A-Z][\\w'-]*\\s+){1,3}${SUFFIX}\\b\\.?(?:\\s+(?:NW|NE|SW|SE))?`);
+const STREET = { test: (t: string) => NUMBERED.test(t) || NAMED.test(t) };
+// A resort unit number next to the resort's name is a full location ("UNIT 131 on the 1st Floor" at
+// Grande Rockies), so real unit numbers become Unit 1, Unit 2 in the order they first appear.
+const UNIT = /\b(unit)(\s*#?\s*)(\d{3,4})\b/gi;
+function renumberUnits(text: string): string {
+  const seen = new Map<string, number>();
+  return text.replace(UNIT, (_m, word: string, _sp: string, n: string) => {
+    if (!seen.has(n)) seen.set(n, seen.size + 1);
+    return `${word === "UNIT" ? "UNIT" : "Unit"} ${seen.get(n)}`;
+  });
+}
 function stripAddresses(text: string | null): string | null {
-  if (!text || !STREET.test(text)) return text;
+  if (!text) return text;
+  text = renumberUnits(text);
+  if (!STREET.test(text)) return text;
   return text
     .split("\n")
     .map((line) =>
@@ -147,9 +164,10 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
   const open = new Set<string>();
   let failed = 0;
   await mapLimit(list, 6, async (p) => {
-    // A failed calendar read leaves the home off (one retry): showing a home that can't be
-    // booked is worse than missing one for an hour (audit 12-03, Lakeview Suite).
-    const days = await getYearCalendar(p.id).catch(() => getYearCalendar(p.id)).catch(() => null);
+    // A failed calendar read leaves the home off (the patient read already retried 3 times, and
+    // React's cache would only hand back the same failure): showing a home that can't be booked is
+    // worse than missing one for an hour (audit 12-03, Lakeview Suite).
+    const days = await readYearCalendar(p.id, true).catch(() => null);
     if (!days) failed++;
     if (days?.some((d) => d.available && d.date >= today && d.date < horizon)) open.add(p.id);
   });
@@ -159,7 +177,7 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
   for (let i = list.length - 1; i >= 0; i--) if (!open.has(list[i].id)) list.splice(i, 1);
 
   await mapLimit(list, 8, async (p) => {
-    const imgs = (await getImages(p.id).catch(() => [])).slice(0, 5);
+    const imgs = (await readImages(p.id, true).catch(() => [])).slice(0, 5);
     p.heroImage = imgs[0]?.url ?? null;
     p.cardImages = imgs.map((i) => i.url);
   });
@@ -167,7 +185,7 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
 };
 
 export const getProperties = cache(
-  unstable_cache(loadProperties, ["public-properties-v13"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
+  unstable_cache(loadProperties, ["public-properties-v14"], { revalidate: 3600, tags: [HOSPITABLE_TAG] }),
 );
 
 export async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<void>) {
@@ -194,12 +212,14 @@ export type StayDay = {
 // request (and cache entry) serves the booking calendar and date search.
 // Starting on the 1st keeps the cache key the same all month, so a stale copy
 // is served at once while it refreshes, instead of a cold read every day.
-export const getYearCalendar = cache(async (id: string): Promise<StayDay[]> => {
+export const getYearCalendar = cache((id: string): Promise<StayDay[]> => readYearCalendar(id, false));
+
+async function readYearCalendar(id: string, patient: boolean): Promise<StayDay[]> {
   const now = new Date();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 13, 1));
   const iso = (d: Date) => d.toISOString().slice(0, 10);
-  const days = await getCalendar(id, iso(start), iso(end));
+  const days = await getCalendar(id, iso(start), iso(end), patient);
   return days.map((d) => ({
     date: d.date,
     available: d.status.available,
@@ -208,7 +228,7 @@ export const getYearCalendar = cache(async (id: string): Promise<StayDay[]> => {
     noCheckin: d.closed_for_checkin,
     noCheckout: d.closed_for_checkout,
   }));
-});
+}
 
 // Can this stay be booked? Every night must be open, the check-in day must
 // allow arrival and meet its minimum stay, and the check-out day must allow
@@ -260,15 +280,17 @@ const isHiddenPhoto = (url?: string | null) => Boolean(url && HIDDEN_PHOTOS.has(
 const BACK_PHOTOS = new Set(hiddenPhotos.toBack);
 const isBackPhoto = (url: string) => BACK_PHOTOS.has(url.slice(url.lastIndexOf("/") + 1));
 
-export const getImages = cache(async (id: string): Promise<PublicImage[]> => {
+export const getImages = cache((id: string): Promise<PublicImage[]> => readImages(id, false));
+
+async function readImages(id: string, patient: boolean): Promise<PublicImage[]> {
   const raw = hasHospitableToken()
-    ? await getPropertyImages(id)
+    ? await getPropertyImages(id, patient)
     : (FIXTURES.find((f) => f.property.id === id)?.images ?? []);
   return raw
     .filter((img) => !isInstructionImage(img.caption) && !isHiddenPhoto(img.url) && !isHiddenPhoto(img.thumbnail_url))
     .sort((a, b) => Number(isBackPhoto(a.url)) - Number(isBackPhoto(b.url)) || a.order - b.order)
     .map((img) => ({ url: img.url, thumb: img.thumbnail_url, alt: cleanCaption(img.caption) }));
-});
+}
 
 export const getReviews = cache(
   async (id: string): Promise<{ reviews: PublicReview[]; total: number; average: number | null }> => {

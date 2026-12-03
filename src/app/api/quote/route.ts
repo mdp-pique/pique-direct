@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { getPropertyById } from "@/lib/properties";
 import { priceStay } from "@/lib/quote";
+import { clientIp, overLimit } from "@/lib/rateLimit";
 
 // Prices a stay through Hospitable Direct and returns its checkout link.
 export async function POST(req: Request) {
+  if (overLimit(`quote:${clientIp(req)}`, 40, 60_000)) {
+    return NextResponse.json({ error: "That's a lot of price checks at once. Try again in a minute, or call or text us." }, { status: 429 });
+  }
   const body = (await req.json().catch(() => null)) as {
     propertyId?: string;
     checkin?: string;
