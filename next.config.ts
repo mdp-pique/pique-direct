@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 const REDIRECTS: [string, string][] = [
   ["/home", "/"],
   ["/about-us", "/about"],
+  ["/privacypolicy", "/privacy"],
+  ["/termsandconditions", "/terms"],
   ["/contact-us", "/contact"],
   ["/blogs", "/"],
   ["/blogs/:path*", "/"],
