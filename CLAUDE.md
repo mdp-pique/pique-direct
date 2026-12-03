@@ -1,6 +1,6 @@
 # Pique Direct
 
-Direct booking site for **Pique Properties** (the brand on both sites, MDP 12-01; piquelifestyle.com is only the address) in Edmonton, Canmore, Calgary and Kelowna (`CITIES` in `src/lib/site.ts`; Kelowna added 12-01, Katrina). Next.js App Router on Vercel, content and booking from the Hospitable Public API. Separate from the internal ops app (`mdp-pique/pique-ops`) on purpose: nothing here touches its database or automations.
+Live on piquelifestyle.com since 12-03 (DNS on GoDaddy: A @ and CNAME www to Vercel; the SPF and Google TXT records stay). Direct booking site for **Pique Properties** (the brand on both sites, MDP 12-01; piquelifestyle.com is only the address) in Edmonton, Canmore, Calgary and Kelowna (`CITIES` in `src/lib/site.ts`; Kelowna added 12-01, Katrina). Next.js App Router on Vercel, content and booking from the Hospitable Public API. Separate from the internal ops app (`mdp-pique/pique-ops`) on purpose: nothing here touches its database or automations.
 
 ## How it works
 - `src/lib/hospitable/client.ts` is the only code that calls Hospitable (`HOSPITABLE_API_TOKEN`). Reads are cached (1 h content, 5 min calendar) under the `hospitable` tag; `POST /api/revalidate` (bearer `REVALIDATE_SECRET`) refreshes everything.
