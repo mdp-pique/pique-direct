@@ -112,6 +112,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 p={p}
                 priority={i < 3}
                 query={query}
+                showPrice
               />
             </Reveal>
           ))}
