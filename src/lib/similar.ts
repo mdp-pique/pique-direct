@@ -31,6 +31,8 @@ export type SimilarResult = {
 };
 
 const HOT_TUB = "Hot tub";
+// Some listings leave the hot tub out of Hospitable's amenity list but name it in the title (Botanical Retreat).
+const hasHotTub = (p: PublicProperty) => p.amenities.includes(HOT_TUB) || /hot\s*tub|jacuzzi/i.test(p.title);
 
 function km(a: PublicProperty["geo"], b: PublicProperty["geo"]) {
   if (!a || !b) return null;
@@ -84,14 +86,14 @@ export async function similarHomes(input: {
 
   // The home page's booking box preselects these dates and guests.
   const homeQ = partyToQuery(party, new URLSearchParams({ checkin: input.checkin, checkout: input.checkout })).toString();
-  const wantsHotTub = !!target?.amenities.includes(HOT_TUB);
+  const wantsHotTub = !!target && hasHotTub(target);
   const scored = base
     .filter(({ p }) => p.id !== target?.id)
     .map(({ p }) => {
       const d = km(target?.geo ?? null, p.geo);
       let score = d == null ? 8 : Math.min(d, 30);
       if (bedrooms != null) score += Math.abs(p.bedrooms - bedrooms) * 3;
-      if (wantsHotTub && !p.amenities.includes(HOT_TUB)) score += 4;
+      if (wantsHotTub && !hasHotTub(p)) score += 4;
       if (target && p.spaceType !== target.spaceType) score += 1;
       return { p, d, score };
     })
@@ -115,7 +117,7 @@ export async function similarHomes(input: {
     bedrooms: p.bedrooms,
     guests: p.guests,
     petsAllowed: p.petsAllowed,
-    hotTub: p.amenities.includes(HOT_TUB),
+    hotTub: hasHotTub(p),
     space: p.layout === "unit" ? (p.spaceType === "basement" ? "Basement suite" : "Main floor") : p.layout === "whole" ? "Whole house" : "",
     km: d,
   }));
