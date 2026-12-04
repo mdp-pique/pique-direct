@@ -20,7 +20,13 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Too many price checks, try again in a minute" }, { status: 429 });
   }
   const url = new URL(req.url);
+  // Server-Timing shows where a slow card price spends its time (browser dev tools, or curl -I).
+  const t0 = Date.now();
+  const marks: string[] = [];
+  const mark = (name: string) => marks.push(`${name};dur=${Date.now() - t0}`);
+  const timed = (res: NextResponse) => (res.headers.set("Server-Timing", marks.join(", ")), res);
   const property = (await getPriceFacts())[url.searchParams.get("id") ?? ""];
+  mark("facts");
   if (!property) return NextResponse.json({ error: "Unknown property" }, { status: 404 });
   const party = partyFromQuery((k) => url.searchParams.get(k));
 
@@ -31,6 +37,7 @@ export async function GET(req: Request) {
     chosen = false;
     // A failed calendar read isn't "no open dates": answer 503 uncached so the next visitor tries again.
     const next = await nextOpenStay(property.id).catch(() => undefined);
+    mark("calendar");
     if (next === undefined) return NextResponse.json({ error: "Couldn't check dates" }, { status: 503 });
     if (!next) return NextResponse.json({ error: "No open dates soon" }, { status: 404, headers: CACHE });
     ({ checkin, checkout } = next);
@@ -39,9 +46,10 @@ export async function GET(req: Request) {
   // The quote is cached on the server by home, dates and party only, so extra or junk query
   // parameters (which make a new CDN entry) don't each cost a Hospitable quote.
   const r = await cachedPrice(property.id, checkin, checkout, party).catch(() => null);
-  if (!r) return NextResponse.json({ error: "Couldn't price that stay right now" }, { status: 503 });
-  if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status, headers: r.status === 409 ? CACHE : {} });
-  return NextResponse.json(toCardPrice(r.stayCents, r.nights, r.currency, checkin, checkout, chosen), { headers: CACHE });
+  mark("quote");
+  if (!r) return timed(NextResponse.json({ error: "Couldn't price that stay right now" }, { status: 503 }));
+  if (!r.ok) return timed(NextResponse.json({ error: r.error }, { status: r.status, headers: r.status === 409 ? CACHE : {} }));
+  return timed(NextResponse.json(toCardPrice(r.stayCents, r.nights, r.currency, checkin, checkout, chosen), { headers: CACHE }));
 }
 
 type CardQuote =
