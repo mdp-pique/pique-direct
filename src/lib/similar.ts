@@ -95,10 +95,20 @@ export async function similarHomes(input: {
       if (target && p.spaceType !== target.spaceType) score += 1;
       return { p, d, score };
     })
-    .sort((a, b) => a.score - b.score)
-    .slice(0, Math.min(input.limit ?? 3, 6));
+    .sort((a, b) => a.score - b.score);
+  // A joint listing's whole house and its units sit at the same spot: at most 2 from one place, so the
+  // team sees real choices (audit 12-04).
+  const limit = Math.min(Math.max(Math.trunc(input.limit ?? 3) || 3, 1), 6);
+  const perSpot = new Map<string, number>();
+  const picked = scored.filter(({ p }) => {
+    const key = p.geo ? `${p.geo.lat},${p.geo.lng}` : p.id;
+    const n = perSpot.get(key) ?? 0;
+    if (n >= 2) return false;
+    perSpot.set(key, n + 1);
+    return true;
+  }).slice(0, limit);
 
-  result.homes = scored.map(({ p, d }) => ({
+  result.homes = picked.map(({ p, d }) => ({
     id: p.id,
     name: p.title,
     url: `${SITE.url}${propertyHref(p)}?${homeQ}`,
