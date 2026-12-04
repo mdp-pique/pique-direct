@@ -48,10 +48,10 @@ export function toCardPrice(stayCents: number, nights: number, currency: string,
   return { perNight: money(stayCents / nights), stay: money(stayCents), nights, checkin, checkout, chosen };
 }
 
-export async function priceNextStay(p: PriceFacts, party: Party = DEFAULT_PARTY): Promise<CardPriceData | null> {
+async function priceNextStay(p: PriceFacts, party: Party = DEFAULT_PARTY): Promise<CardPriceData | null> {
   const next = await nextOpenStay(p.id);
   if (!next) return null;
-  const r = await priceStay(p, { ...next, party });
+  const r = await priceStay(p, { ...next, party }, { background: true });
   return r.ok ? toCardPrice(r.stayCents, r.nights, r.currency, next.checkin, next.checkout, false) : null;
 }
 
@@ -64,14 +64,14 @@ export const getStartingPrices = unstable_cache(
   async (): Promise<Record<string, CardPriceData>> => {
     const facts = Object.values(await getPriceFacts());
     const out: Record<string, CardPriceData> = {};
-    // 4 at a time keeps well under Hospitable's 120 quotes a minute.
-    await mapLimit(facts, 4, async (p) => {
+    // 3 at a time keeps under Hospitable's 120 quotes a minute; a throttled quote waits and retries.
+    await mapLimit(facts, 3, async (p) => {
       const price = await priceNextStay(p).catch(() => null);
       if (price) out[p.id] = price;
     });
     return out;
   },
-  ["starting-prices-v1"],
+  ["starting-prices-v2"],
   { revalidate: 1800, tags: [HOSPITABLE_TAG] },
 );
 
