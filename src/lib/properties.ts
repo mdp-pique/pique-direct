@@ -350,7 +350,7 @@ export function toPublicProperty(p: HospitableProperty): PublicProperty | null {
     beds: p.capacity?.beds ?? 0,
     bathrooms: p.capacity?.bathrooms ?? 0,
     sleeping: sleepingArrangements(p.room_details ?? []),
-    amenities: (p.amenities ?? []).map(amenityLabel).filter((a): a is string => a !== null),
+    amenities: withTitleHotTub((p.amenities ?? []).map(amenityLabel).filter((a): a is string => a !== null), airbnbTitle),
     checkin: p.checkin,
     checkout: p.checkout,
     petsAllowed: Boolean(p.house_rules?.pets_allowed),
@@ -414,6 +414,13 @@ export function findLicence(...texts: (string | null | undefined)[]): string | n
 // amenities sit under it (Michael Stead 11-25). To pick a different name, set a
 // plain Direct title in Hospitable (no * | ! or emoji): it passes through as is.
 const FEATURE = /\b(king|queen|twin|bed|beds|hot ?tub|wifi|wi-fi|netflix|nflx|bbq|garage|ac|a\/c|sleeps|patio|fireplace|pool|sauna|parking|clean|long stays?)\b/i;
+// A hot tub named in the listing title but missing from Hospitable's amenity list (Botanical Retreat,
+// 12-04) still counts, so the Hot tub filter and the home's amenities find it. Titles advertise the
+// home's own hot tub; descriptions also mention resort or neighbourhood ones, so they're not read.
+function withTitleHotTub(amenities: string[], title: string) {
+  return !amenities.includes("Hot tub") && /hot\s*tub|jacuzzi/i.test(title) ? [...amenities, "Hot tub"] : amenities;
+}
+
 export function homeName(title: string): string {
   const parts = title
     .split(/[*|★☆✓✔⚡✨❤♥•✦‣!]+|\p{Extended_Pictographic}+|\s[-–—]\s(?!\d)/u)
