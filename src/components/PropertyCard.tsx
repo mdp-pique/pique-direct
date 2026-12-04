@@ -2,6 +2,7 @@ import Link from "next/link";
 import { spaceLabel, type PublicProperty } from "@/lib/properties";
 import { CardPhotos } from "./CardPhotos";
 import { CardPrice } from "./CardPrice";
+import type { CardPriceData } from "@/lib/cardPrices";
 import { propertyHref } from "@/lib/urls";
 
 export function PropertyCard({
@@ -9,6 +10,7 @@ export function PropertyCard({
   priority = false,
   query,
   showPrice = false,
+  price,
 }: {
   p: PublicProperty;
   priority?: boolean;
@@ -16,6 +18,8 @@ export function PropertyCard({
   query?: string;
   // Show the live direct-booking price (search, all stays, city pages).
   showPrice?: boolean;
+  // The starting price worked out on the server (list pages); without it the card fetches its own.
+  price?: CardPriceData;
 }) {
   return (
     <Link href={query ? `${propertyHref(p)}?${query}` : propertyHref(p)} className="group block">
@@ -36,7 +40,7 @@ export function PropertyCard({
           <p className="mt-0.5 text-sm text-basalt-soft">
             {spaceLabel(p)} in {p.cityName} · sleeps {p.guests} · {p.bedrooms} {p.bedrooms === 1 ? "bedroom" : "bedrooms"}
           </p>
-          {showPrice && <CardPrice id={p.id} query={query} />}
+          {showPrice && <CardPrice id={p.id} query={query} initial={price} />}
         </div>
         <span className="mt-1 shrink-0 text-larch transition-transform duration-300 group-hover:translate-x-1">→</span>
       </div>

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Reveal } from "@/components/Reveal";
 import { SearchBar } from "@/components/SearchBar";
-import { describeParty, partyFromQuery, partyToQuery } from "@/lib/party";
+import { DEFAULT_PARTY, describeParty, partyFromQuery, partyToQuery } from "@/lib/party";
+import { startingPrices } from "@/lib/cardPrices";
 import { searchHomes } from "@/lib/search";
 import { AMENITY_FILTERS, SPACE_ORDER } from "@/lib/filters";
 import { SPACE_TYPES, type PublicProperty, type SpaceType } from "@/lib/properties";
@@ -51,6 +52,10 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     return withParams({ amen: [...next].join(",") || null });
   };
   const keepQuery = new URLSearchParams({ ...(type ? { type } : {}), ...(amen.size ? { amen: [...amen].join(",") } : {}) }).toString();
+
+  // Without dates and with the default 2 guests, the cards can use the starting prices worked out ahead.
+  const defaultParty = (Object.keys(DEFAULT_PARTY) as (keyof typeof DEFAULT_PARTY)[]).every((k) => party[k] === DEFAULT_PARTY[k]);
+  const prices = !hasDates && defaultParty ? await startingPrices() : {};
 
   const query = partyToQuery(party, new URLSearchParams(checkin && checkout ? { checkin, checkout } : {})).toString();
   const where = city ? CITIES[city].name : "all our cities";
@@ -113,6 +118,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 priority={i < 3}
                 query={query}
                 showPrice
+                price={prices[p.id]}
               />
             </Reveal>
           ))}

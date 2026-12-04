@@ -27,8 +27,10 @@ export type PriceError = { ok: false; status: number; error: string };
 // Prices a stay through Hospitable Direct (rates, discounts, fees, taxes, stay
 // rules) and returns its checkout link. Shared by the booking box and Ask Pique.
 export async function priceStay(
-  property: PublicProperty,
+  property: Pick<PublicProperty, "id" | "guests" | "petsAllowed" | "currency">,
   input: { checkin: string; checkout: string; party: Partial<Party> },
+  // background: the server's price list for the cards, where a throttled quote waits and retries.
+  opts: { background?: boolean } = {},
 ): Promise<PricedStay | PriceError> {
   if (!hasHospitableToken()) return { ok: false, status: 503, error: "Live pricing isn't connected yet." };
   if (!DATE.test(input.checkin) || !DATE.test(input.checkout)) {
@@ -51,7 +53,7 @@ export async function priceStay(
       checkin_date: input.checkin,
       checkout_date: input.checkout,
       guests: { adults, children, infants, pets },
-    });
+    }, opts);
     const f = q.financials;
     // Shown the way Airbnb shows it (Michael Stead 11-25): one stay price with the
     // nightly rate, cleaning, extra-guest and pet fees and any discount folded in,

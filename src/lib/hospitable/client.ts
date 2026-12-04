@@ -28,7 +28,7 @@ export function hasHospitableToken() {
 async function call<T>(
   path: string,
   init: RequestInit & { next?: { revalidate?: number | false; tags?: string[] } } = {},
-  opts: { patient?: boolean } = {},
+  opts: { patient?: boolean; retryPost?: boolean } = {},
 ): Promise<T> {
   const token = process.env.HOSPITABLE_API_TOKEN;
   if (!token) throw new Error("HOSPITABLE_API_TOKEN is not set");
@@ -49,8 +49,9 @@ async function call<T>(
         ...init.headers,
       },
     });
-  const retries = isGet ? (patient ? 3 : 1) : 0;
-  const maxWait = patient ? 10_000 : 2_000;
+  // A quote (POST) is only retried for the background price list (retryPost): nobody is waiting on it.
+  const retries = isGet ? (patient ? 3 : 1) : opts.retryPost ? 3 : 0;
+  const maxWait = patient || opts.retryPost ? 10_000 : 2_000;
   // Reads are retried when Hospitable throttles (429), hiccups (5xx) or times out. Quotes (POST) never are.
   let res: Response | null = null;
   for (let attempt = 0; ; attempt++) {
@@ -159,11 +160,12 @@ export async function createQuote(
     guests: { adults: number; children?: number; infants?: number; pets?: number };
     promo_code?: string;
   },
+  opts: { background?: boolean } = {},
 ): Promise<HospitableQuote> {
-  const res = await call<{ data: HospitableQuote }>(`/properties/${uuid}/quote`, {
-    method: "POST",
-    body: JSON.stringify(input),
-    cache: "no-store",
-  });
+  const res = await call<{ data: HospitableQuote }>(
+    `/properties/${uuid}/quote`,
+    { method: "POST", body: JSON.stringify(input), cache: "no-store" },
+    { retryPost: opts.background },
+  );
   return res.data;
 }
