@@ -75,7 +75,13 @@ export const getStartingPrices = unstable_cache(
   { revalidate: 1800, tags: [HOSPITABLE_TAG] },
 );
 
-/** For pages: never fails, an empty map just means cards fetch their own price. */
-export async function startingPrices() {
-  return getStartingPrices().catch(() => ({}) as Record<string, CardPriceData>);
+/**
+ * For pages: never fails, an empty map just means cards fetch their own price. Skipped while
+ * Vercel builds the site: pricing ~90 homes takes longer than Next allows a page at build time
+ * (the 12-04 deploy failed on it). The live pages fill it in on their first background refresh,
+ * which visitors never wait on.
+ */
+export async function startingPrices(): Promise<Record<string, CardPriceData>> {
+  if (process.env.NEXT_PHASE === "phase-production-build") return {};
+  return getStartingPrices().catch(() => ({}));
 }

@@ -9,7 +9,8 @@ import { startingPrices } from "@/lib/cardPrices";
 import { getPropertiesInCity } from "@/lib/properties";
 import { CITIES, SHARE_IMAGE, SITE, cityFromName } from "@/lib/site";
 
-export const revalidate = 3600;
+// 10 min, so the starting prices worked out in the background reach the cards soon after a deploy.
+export const revalidate = 600;
 
 export function generateStaticParams() {
   return Object.keys(CITIES).map((city) => ({ city }));
