@@ -4,7 +4,7 @@ import { PropertyCard } from "@/components/PropertyCard";
 import { Reveal } from "@/components/Reveal";
 import { SearchBar } from "@/components/SearchBar";
 import { DEFAULT_PARTY, describeParty, partyFromQuery, partyToQuery } from "@/lib/party";
-import { startingPrices } from "@/lib/cardPrices";
+import { getPriceFacts, quoteCardPrice, readyWithin, startingPrices, weekendPrices, type DatedPrice } from "@/lib/cardPrices";
 import { searchHomes } from "@/lib/search";
 import { AMENITY_FILTERS, SPACE_ORDER } from "@/lib/filters";
 import { SPACE_TYPES, type PublicProperty, type SpaceType } from "@/lib/properties";
@@ -55,7 +55,25 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   // Without dates and with the default 2 guests, the cards can use the starting prices worked out ahead.
   const defaultParty = (Object.keys(DEFAULT_PARTY) as (keyof typeof DEFAULT_PARTY)[]).every((k) => party[k] === DEFAULT_PARTY[k]);
-  const prices = !hasDates && defaultParty ? await startingPrices() : {};
+  const prices: Record<string, DatedPrice> = !hasDates && defaultParty ? { ...(await readyWithin(startingPrices, 300, {})) } : {};
+  // With dates: the next two weekends are priced ahead of time (2 guests); the first 12 results
+  // still missing a price are quoted now, all at once, and stream into their cards as each quote
+  // comes back (MDP 12-04). The rest fetch their own price as they scroll into view.
+  const pricePromises: Record<string, Promise<DatedPrice | null>> = {};
+  if (hasDates) {
+    if (defaultParty) {
+      const weekend = await readyWithin(weekendPrices, 300, {});
+      for (const { p } of results) {
+        const w = weekend[`${p.id}|${checkin}|${checkout}`];
+        if (w) prices[p.id] = w;
+      }
+    }
+    const facts = await getPriceFacts().catch(() => ({}) as Awaited<ReturnType<typeof getPriceFacts>>);
+    for (const { p } of results.filter(({ p }) => !prices[p.id]).slice(0, 12)) {
+      const f = facts[p.id];
+      if (f) pricePromises[p.id] = quoteCardPrice(f, checkin!, checkout!, party).catch(() => null);
+    }
+  }
 
   const query = partyToQuery(party, new URLSearchParams(checkin && checkout ? { checkin, checkout } : {})).toString();
   const where = city ? CITIES[city].name : "all our cities";
@@ -119,6 +137,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 query={query}
                 showPrice
                 price={prices[p.id]}
+                pricePromise={pricePromises[p.id]}
               />
             </Reveal>
           ))}

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { partyFromQuery, type Party } from "@/lib/party";
-import { getPriceFacts, nextOpenStay, toCardPrice } from "@/lib/cardPrices";
-import { priceStay } from "@/lib/quote";
+import { partyFromQuery } from "@/lib/party";
+import { getPriceFacts, nextOpenStay, quoteCardPrice } from "@/lib/cardPrices";
 import { clientIp, overLimit } from "@/lib/rateLimit";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,56 +56,13 @@ export async function GET(req: Request) {
     ({ checkin, checkout } = next);
   }
 
-  // The quote is cached on the server by home, dates and party only, so extra or junk query
+  // Quotes are kept in memory by home, dates and party only, so extra or junk query
   // parameters (which make a new CDN entry) don't each cost a Hospitable quote.
-  const r = await cachedPrice(property.id, checkin, checkout, party).catch(() => null);
+  const r = await quoteCardPrice(property, checkin, checkout, party, { chosen }).catch(() => null);
   mark("quote");
-  if (!r)
-    return timed(
-      NextResponse.json(
-        { error: "Couldn't price that stay right now" },
-        { status: 503 },
-      ),
-    );
-  if (!r.ok)
-    return timed(
-      NextResponse.json(
-        { error: r.error },
-        { status: r.status, headers: r.status === 409 ? CACHE : {} },
-      ),
-    );
-  return timed(
-    NextResponse.json(
-      toCardPrice(r.stayCents, r.nights, r.currency, checkin, checkout, chosen),
-      { headers: CACHE },
-    ),
-  );
-}
-
-type CardQuote =
-  | { ok: true; stayCents: number; nights: number; currency: string }
-  | { ok: false; status: number; error: string };
-
-// Only answers worth keeping are cached (a price, or dates that can't be booked); anything else
-// throws so it isn't remembered. Kept in memory per server instance, by home, dates and party, so
-// junk query parameters (a new CDN entry each) don't each cost a quote. Not Next's unstable_cache:
-// on a miss it added 25-40 s to a 2 s quote (measured 12-04), which was the slow "Checking price".
-const memo = new Map<string, { at: number; value: CardQuote }>();
-const MEMO_MS = 15 * 60_000;
-async function cachedPrice(id: string, checkin: string, checkout: string, party: Party): Promise<CardQuote> {
-  const key = [id, checkin, checkout, party.adults, party.children, party.infants, party.pets].join("|");
-  const hit = memo.get(key);
-  if (hit && Date.now() - hit.at < MEMO_MS) return hit.value;
-  const property = (await getPriceFacts())[id];
-  if (!property) return { ok: false, status: 404, error: "Unknown property" };
-  const r = await priceStay(property, { checkin, checkout, party });
-  let value: CardQuote;
-  if (r.ok) value = { ok: true, stayCents: r.stayCents, nights: r.nights, currency: r.currency };
-  else if (r.status === 409 || r.status === 400) value = { ok: false, status: r.status, error: r.error };
-  else throw new Error(r.error);
-  if (memo.size > 2000) memo.clear();
-  memo.set(key, { at: Date.now(), value });
-  return value;
+  if (!r) return timed(NextResponse.json({ error: "Couldn't price that stay right now" }, { status: 503 }));
+  if (r === "unavailable") return timed(NextResponse.json({ error: "Those dates aren't available" }, { status: 409, headers: CACHE }));
+  return timed(NextResponse.json(r, { headers: CACHE }));
 }
 
 const CACHE = { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800" };

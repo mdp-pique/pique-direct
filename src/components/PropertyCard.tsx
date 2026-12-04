@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { spaceLabel, type PublicProperty } from "@/lib/properties";
 import { CardPhotos } from "./CardPhotos";
 import { CardPrice } from "./CardPrice";
-import type { CardPriceData } from "@/lib/cardPrices";
+import type { DatedPrice } from "@/lib/cardPrices";
 import { propertyHref } from "@/lib/urls";
 
 export function PropertyCard({
@@ -11,6 +12,7 @@ export function PropertyCard({
   query,
   showPrice = false,
   price,
+  pricePromise,
 }: {
   p: PublicProperty;
   priority?: boolean;
@@ -19,7 +21,10 @@ export function PropertyCard({
   // Show the live direct-booking price (search, all stays, city pages).
   showPrice?: boolean;
   // The starting price worked out on the server (list pages); without it the card fetches its own.
-  price?: CardPriceData;
+  price?: DatedPrice;
+  // A quote the search page started while loading: the card shows "Checking price..." and the
+  // price is streamed in when it comes back. null (couldn't price) falls back to the card's own fetch.
+  pricePromise?: Promise<DatedPrice | null>;
 }) {
   return (
     <Link href={query ? `${propertyHref(p)}?${query}` : propertyHref(p)} className="group block">
@@ -40,10 +45,30 @@ export function PropertyCard({
           <p className="mt-0.5 text-sm text-basalt-soft">
             {spaceLabel(p)} in {p.cityName} · sleeps {p.guests} · {p.bedrooms} {p.bedrooms === 1 ? "bedroom" : "bedrooms"}
           </p>
-          {showPrice && <CardPrice id={p.id} query={query} initial={price} />}
+          {showPrice &&
+            (pricePromise && !price ? (
+              <Suspense fallback={<Checking />}>
+                <StreamedPrice id={p.id} query={query} promise={pricePromise} />
+              </Suspense>
+            ) : (
+              <CardPrice id={p.id} query={query} initial={price} />
+            ))}
         </div>
         <span className="mt-1 shrink-0 text-larch transition-transform duration-300 group-hover:translate-x-1">→</span>
       </div>
     </Link>
   );
+}
+
+function Checking() {
+  return (
+    <p className="mt-1 min-h-5 text-sm">
+      <span className="text-mist">Checking price…</span>
+    </p>
+  );
+}
+
+async function StreamedPrice({ id, query, promise }: { id: string; query?: string; promise: Promise<DatedPrice | null> }) {
+  const r = await promise.catch(() => null);
+  return <CardPrice id={id} query={query} initial={r ?? undefined} />;
 }

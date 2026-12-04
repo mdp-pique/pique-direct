@@ -85,3 +85,80 @@ export async function startingPrices(): Promise<Record<string, CardPriceData>> {
   if (process.env.NEXT_PHASE === "phase-production-build") return {};
   return getStartingPrices().catch(() => ({}));
 }
+
+// --- prices for chosen dates -------------------------------------------------
+
+export type DatedPrice = CardPriceData | "unavailable";
+
+// One quote per home, dates and party, kept in memory for 15 minutes. Shared by the search page
+// (which quotes its first results while it loads) and the card price route. Not unstable_cache:
+// on a miss it added 25-40 s to a 2 s quote (measured 12-04). null = couldn't price it right now.
+const memo = new Map<string, { at: number; value: DatedPrice }>();
+const MEMO_MS = 15 * 60_000;
+export async function quoteCardPrice(
+  p: PriceFacts,
+  checkin: string,
+  checkout: string,
+  party: Party,
+  opts: { chosen?: boolean; background?: boolean } = {},
+): Promise<DatedPrice | null> {
+  const key = [p.id, checkin, checkout, party.adults, party.children, party.infants, party.pets].join("|");
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < MEMO_MS) return withChosen(hit.value, opts.chosen ?? true);
+  const r = await priceStay(p, { checkin, checkout, party }, { background: opts.background });
+  let value: DatedPrice;
+  if (r.ok) value = toCardPrice(r.stayCents, r.nights, r.currency, checkin, checkout, true);
+  else if (r.status === 409 || r.status === 400) value = "unavailable";
+  else return null;
+  if (memo.size > 2000) memo.clear();
+  memo.set(key, { at: Date.now(), value });
+  return withChosen(value, opts.chosen ?? true);
+}
+const withChosen = (v: DatedPrice, chosen: boolean): DatedPrice => (v === "unavailable" ? v : { ...v, chosen });
+
+// --- weekend prices ahead of time ---------------------------------------------
+
+/** The next two Friday-to-Sunday stays starting after today (Edmonton). */
+export function upcomingWeekends(): { checkin: string; checkout: string }[] {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Edmonton" });
+  let fri = addDays(today, 1);
+  while (new Date(`${fri}T12:00:00Z`).getUTCDay() !== 5) fri = addDays(fri, 1);
+  return [0, 7].map((n) => ({ checkin: addDays(fri, n), checkout: addDays(fri, n + 2) }));
+}
+
+// Every home priced for the next two weekends (Fri-Sun, 2 guests), worked out in the background
+// so those searches show prices with no wait (MDP 12-04). Keyed `{home}|{checkin}|{checkout}`; the
+// dates are part of each key, so after the weekend rolls over old entries simply stop matching.
+// Refreshed hourly in the background: about 180 quotes, 2 at a time.
+export const getWeekendPrices = unstable_cache(
+  async (): Promise<Record<string, DatedPrice>> => {
+    const facts = Object.values(await getPriceFacts());
+    const jobs = upcomingWeekends().flatMap((w) => facts.map((p) => ({ p, ...w })));
+    const out: Record<string, DatedPrice> = {};
+    await mapLimit(jobs, 2, async ({ p, checkin, checkout }) => {
+      const r = await quoteCardPrice(p, checkin, checkout, DEFAULT_PARTY, { background: true }).catch(() => null);
+      if (r) out[`${p.id}|${checkin}|${checkout}`] = r;
+    });
+    return out;
+  },
+  ["weekend-prices-v1"],
+  { revalidate: 3600, tags: [HOSPITABLE_TAG] },
+);
+
+/** Never fails and never runs during the build (same reason as startingPrices). */
+export async function weekendPrices(): Promise<Record<string, DatedPrice>> {
+  if (process.env.NEXT_PHASE === "phase-production-build") return {};
+  return getWeekendPrices().catch(() => ({}));
+}
+
+/**
+ * For the search page: the ready-made prices if they come back within `ms`, else none. A cold
+ * list would otherwise be worked out right there (minutes); it keeps going in the background
+ * (`after`) and fills the cache for the next visitor.
+ */
+export async function readyWithin<T>(work: () => Promise<T>, ms: number, fallback: T): Promise<T> {
+  const p = work();
+  const { after } = await import("next/server");
+  after(() => p.catch(() => undefined));
+  return Promise.race([p, new Promise<T>((r) => setTimeout(() => r(fallback), ms))]);
+}

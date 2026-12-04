@@ -3,7 +3,8 @@ import Link from "next/link";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Reveal } from "@/components/Reveal";
 import { SearchBar } from "@/components/SearchBar";
-import { startingPrices } from "@/lib/cardPrices";
+import { after } from "next/server";
+import { startingPrices, weekendPrices } from "@/lib/cardPrices";
 import { getProperties } from "@/lib/properties";
 import { CITIES, type CitySlug, CITY_LIST } from "@/lib/site";
 
@@ -18,6 +19,8 @@ export const metadata: Metadata = {
 
 export default async function Stays() {
   const [properties, prices] = await Promise.all([getProperties(), startingPrices()]);
+  // Keeps the weekend prices (used by searches) worked out ahead of time; nobody waits on it.
+  after(() => weekendPrices());
   return (
     <div className="mx-auto max-w-7xl px-4 pt-28 sm:px-6">
       <h1 className="font-display text-5xl sm:text-6xl">All stays</h1>
