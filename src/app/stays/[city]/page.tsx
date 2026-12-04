@@ -5,6 +5,7 @@ import { PropertyCard } from "@/components/PropertyCard";
 import { propertyHref } from "@/lib/urls";
 import { Reveal } from "@/components/Reveal";
 import { SearchBar } from "@/components/SearchBar";
+import { startingPrices } from "@/lib/cardPrices";
 import { getPropertiesInCity } from "@/lib/properties";
 import { CITIES, SHARE_IMAGE, SITE, cityFromName } from "@/lib/site";
 
@@ -37,7 +38,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
   const city = cityFromName((await params).city);
   if (!city) notFound();
   const c = CITIES[city];
-  const list = await getPropertiesInCity(city);
+  const [list, prices] = await Promise.all([getPropertiesInCity(city), startingPrices()]);
   const petFriendly = list.filter((p) => p.petsAllowed).length;
   const hotTubs = list.filter((p) => p.amenities.includes("Hot tub")).length;
 
@@ -84,7 +85,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
       <div className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((p, i) => (
           <Reveal key={p.id} delay={(i % 3) * 80}>
-            <PropertyCard p={p} priority={i < 3} showPrice />
+            <PropertyCard p={p} priority={i < 3} showPrice price={prices[p.id]} />
           </Reveal>
         ))}
       </div>

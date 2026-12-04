@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PropertyCard } from "@/components/PropertyCard";
 import { Reveal } from "@/components/Reveal";
 import { SearchBar } from "@/components/SearchBar";
+import { startingPrices } from "@/lib/cardPrices";
 import { getProperties } from "@/lib/properties";
 import { CITIES, type CitySlug, CITY_LIST } from "@/lib/site";
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Stays() {
-  const properties = await getProperties();
+  const [properties, prices] = await Promise.all([getProperties(), startingPrices()]);
   return (
     <div className="mx-auto max-w-7xl px-4 pt-28 sm:px-6">
       <h1 className="font-display text-5xl sm:text-6xl">All stays</h1>
@@ -36,7 +37,7 @@ export default async function Stays() {
             <div className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {list.map((p, i) => (
                 <Reveal key={p.id} delay={(i % 3) * 80}>
-                  <PropertyCard p={p} showPrice />
+                  <PropertyCard p={p} showPrice price={prices[p.id]} />
                 </Reveal>
               ))}
             </div>

@@ -27,7 +27,7 @@ export type PriceError = { ok: false; status: number; error: string };
 // Prices a stay through Hospitable Direct (rates, discounts, fees, taxes, stay
 // rules) and returns its checkout link. Shared by the booking box and Ask Pique.
 export async function priceStay(
-  property: PublicProperty,
+  property: Pick<PublicProperty, "id" | "guests" | "petsAllowed" | "currency">,
   input: { checkin: string; checkout: string; party: Partial<Party> },
 ): Promise<PricedStay | PriceError> {
   if (!hasHospitableToken()) return { ok: false, status: 503, error: "Live pricing isn't connected yet." };

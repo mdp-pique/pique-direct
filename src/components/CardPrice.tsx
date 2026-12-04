@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Price = { perNight: string; stay: string; nights: number; checkin: string; checkout: string; chosen: boolean };
+import type { CardPriceData as Price } from "@/lib/cardPrices";
 
 const day = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -25,13 +25,14 @@ async function queued<T>(job: () => Promise<T>): Promise<T> {
 
 // Fetches the card's real direct-booking price once it scrolls into view, so a page of 90
 // homes doesn't ask Hospitable for 90 quotes at once.
-export function CardPrice({ id, query }: { id: string; query?: string }) {
+// `initial` is the starting price the list pages work out ahead of time: shown at once, no fetch.
+export function CardPrice({ id, query, initial }: { id: string; query?: string; initial?: Price }) {
   const ref = useRef<HTMLParagraphElement>(null);
-  const [state, setState] = useState<"idle" | "loading" | "none" | "unavailable" | Price>("idle");
+  const [state, setState] = useState<"idle" | "loading" | "none" | "unavailable" | Price>(initial ?? "idle");
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || initial) return;
     let live = true;
     const io = new IntersectionObserver(
       (entries) => {
@@ -53,7 +54,7 @@ export function CardPrice({ id, query }: { id: string; query?: string }) {
       live = false;
       io.disconnect();
     };
-  }, [id, query]);
+  }, [id, query, initial]);
 
   return (
     <p ref={ref} className="mt-1 min-h-5 text-sm" aria-live="polite">
