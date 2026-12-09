@@ -57,18 +57,21 @@ export function CardPrice({ id, query, initial }: { id: string; query?: string; 
   }, [id, query, initial]);
 
   return (
-    <p ref={ref} className="mt-1 min-h-5 text-sm" aria-live="polite">
+    <p ref={ref} className="mt-2 min-h-8 text-sm" aria-live="polite">
       {typeof state === "object" ? (
         <>
-          <span className="font-semibold">{state.perNight}</span> / night
-          <span className="text-mist">
-            {" "}
-            · {state.stay} for {state.nights} {state.nights === 1 ? "night" : "nights"}
+          {/* The nightly price in a gold pill so it stands out on the card (MDP 12-09). */}
+          <span className="mr-2 inline-flex items-baseline gap-1 rounded-full bg-larch/15 px-3 py-1 text-larch-2 ring-1 ring-larch/40">
+            <span className="text-base font-semibold">{state.perNight}</span>
+            <span>/ night</span>
+          </span>
+          <span className="text-basalt-soft">
+            {state.stay} for {state.nights} {state.nights === 1 ? "night" : "nights"}
             {state.chosen ? "" : `, ${day(state.checkin)} to ${day(state.checkout)}`} before taxes
           </span>
         </>
       ) : state === "loading" ? (
-        <span className="text-mist">Checking price…</span>
+        <span className="text-basalt-soft">Checking price…</span>
       ) : state === "unavailable" ? (
         <span className="text-mist">Not available for these dates</span>
       ) : state === "none" ? (
