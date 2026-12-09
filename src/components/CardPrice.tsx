@@ -70,8 +70,17 @@ export function CardPrice({ id, query, initial }: { id: string; query?: string; 
             {state.chosen ? "" : `, ${day(state.checkin)} to ${day(state.checkout)}`} before taxes
           </span>
         </>
-      ) : state === "loading" ? (
-        <span className="text-basalt-soft">Checking price…</span>
+      ) : state === "loading" || state === "idle" ? (
+        <>
+          {/* While the price loads, the gold bubble shows a house drawing itself (MDP 12-09, idea 6). */}
+          <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-larch px-3 py-1 text-night">
+            <svg className="price-house h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 11 12 3l9 8v10H3z" />
+            </svg>
+            <span>/ night</span>
+          </span>
+          <span className="text-basalt-soft">Checking price…</span>
+        </>
       ) : state === "unavailable" ? (
         <span className="text-mist">Not available for these dates</span>
       ) : state === "none" ? (

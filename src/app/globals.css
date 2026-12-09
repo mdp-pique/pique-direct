@@ -113,6 +113,14 @@ body {
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .fade { animation: fade 0.8s ease-out both; }
 
+/* Card price loader: a house outline draws itself, then fades out (CardPrice). Fully drawn when motion is reduced. */
+.price-house path { stroke-dasharray: 60; stroke-dashoffset: 0; animation: price-house-draw 1.6s ease-in-out infinite; }
+@keyframes price-house-draw {
+  0% { stroke-dashoffset: 60; }
+  40%, 60% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -60; }
+}
+
 /* <Reveal> wrappers are kept but no longer animate: sections simply appear. */
 
 @media (prefers-reduced-motion: reduce) {
