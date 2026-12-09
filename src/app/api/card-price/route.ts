@@ -69,7 +69,7 @@ export async function GET(req: Request) {
   if (!r)
     return timed(
       NextResponse.json(
-        { error: "Couldn't price that stay right now" },
+        { error: "Couldn't price that stay right now", why },
         { status: 503 },
       ),
     );
