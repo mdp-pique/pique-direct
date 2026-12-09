@@ -108,7 +108,7 @@ async function cachedPrice(id: string, checkin: string, checkout: string, party:
   let value: CardQuote;
   if (r.ok) value = { ok: true, stayCents: r.stayCents, nights: r.nights, currency: r.currency };
   else if (r.status === 409 || r.status === 400) value = { ok: false, status: r.status, error: r.error };
-  else throw new Error(r.error);
+  else throw new Error(r.detail ?? r.error);
   if (memo.size > 2000) memo.clear();
   memo.set(key, { at: Date.now(), value });
   return value;

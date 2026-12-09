@@ -22,7 +22,7 @@ export type PricedStay = {
   stayCents: number;
   currency: string;
 };
-export type PriceError = { ok: false; status: number; error: string };
+export type PriceError = { ok: false; status: number; error: string; detail?: string };
 
 // Prices a stay through Hospitable Direct (rates, discounts, fees, taxes, stay
 // rules) and returns its checkout link. Shared by the booking box and Ask Pique.
@@ -90,7 +90,7 @@ export async function priceStay(
       return { ok: false, status: 409, error: "Those dates aren't available. Try different dates." };
     }
     console.error("quote", e);
-    return { ok: false, status: 502, error: "Couldn't price that stay right now." };
+    return { ok: false, status: 502, error: "Couldn't price that stay right now.", detail: e instanceof Error ? e.message.slice(0, 300) : undefined };
   }
 }
 
