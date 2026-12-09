@@ -61,7 +61,7 @@ export function CardPrice({ id, query, initial }: { id: string; query?: string; 
       {typeof state === "object" ? (
         <>
           {/* The nightly price in a gold pill so it stands out on the card (MDP 12-09). */}
-          <span className="mr-2 inline-flex items-baseline gap-1 rounded-full bg-larch/15 px-3 py-1 text-larch-2 ring-1 ring-larch/40">
+          <span className="mr-2 inline-flex items-baseline gap-1 rounded-full bg-larch px-3 py-1 text-night">
             <span className="text-base font-semibold">{state.perNight}</span>
             <span>/ night</span>
           </span>
