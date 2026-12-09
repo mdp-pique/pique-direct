@@ -28,7 +28,7 @@ export function hasHospitableToken() {
 async function call<T>(
   path: string,
   init: RequestInit & { next?: { revalidate?: number | false; tags?: string[] } } = {},
-  opts: { patient?: boolean; retryPost?: boolean } = {},
+  opts: { patient?: boolean; retryPost?: boolean; noRetry429?: boolean } = {},
 ): Promise<T> {
   const token = process.env.HOSPITABLE_API_TOKEN;
   if (!token) throw new Error("HOSPITABLE_API_TOKEN is not set");
@@ -62,7 +62,7 @@ async function call<T>(
       failure = e;
       res = null;
     }
-    const retryable = !res || res.status === 429 || res.status >= 500;
+    const retryable = !res || (res.status === 429 && !opts.noRetry429) || res.status >= 500;
     if (!retryable || attempt >= retries) {
       if (!res) throw failure;
       break;
@@ -72,12 +72,16 @@ async function call<T>(
   }
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new HospitableError(res.status, `${init.method ?? "GET"} ${path} -> ${res.status} ${body.slice(0, 300)}`);
+    const err = new HospitableError(res.status, `${init.method ?? "GET"} ${path} -> ${res.status} ${body.slice(0, 300)}`);
+    const ra = Number(res.headers.get("retry-after"));
+    if (ra > 0) err.retryAfterMs = Math.min(ra, 900) * 1000;
+    throw err;
   }
   return (await res.json()) as T;
 }
 
 export class HospitableError extends Error {
+  retryAfterMs?: number;
   constructor(
     public status: number,
     message: string,
@@ -162,10 +166,25 @@ export async function createQuote(
   },
   opts: { background?: boolean } = {},
 ): Promise<HospitableQuote> {
-  const res = await call<{ data: HospitableQuote }>(
-    `/properties/${uuid}/quote`,
-    { method: "POST", body: JSON.stringify(input), cache: "no-store" },
-    { retryPost: opts.background },
-  );
-  return res.data;
+  // After Hospitable says "Too Many Attempts" (429) this server stops asking for quotes until the
+  // wait is over, instead of retrying into the limit (12-09: retries kept the whole team locked out
+  // and no price showed anywhere on the site).
+  if (Date.now() < quotesPausedUntil) {
+    throw new HospitableError(429, "Quotes paused after Hospitable's rate limit");
+  }
+  try {
+    const res = await call<{ data: HospitableQuote }>(
+      `/properties/${uuid}/quote`,
+      { method: "POST", body: JSON.stringify(input), cache: "no-store" },
+      { retryPost: opts.background, noRetry429: true },
+    );
+    return res.data;
+  } catch (e) {
+    if (e instanceof HospitableError && e.status === 429) {
+      quotesPausedUntil = Date.now() + (e.retryAfterMs ?? 120_000);
+    }
+    throw e;
+  }
 }
+
+let quotesPausedUntil = 0;

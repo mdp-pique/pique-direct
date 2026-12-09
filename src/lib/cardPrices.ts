@@ -83,5 +83,9 @@ export const getStartingPrices = unstable_cache(
  */
 export async function startingPrices(): Promise<Record<string, CardPriceData>> {
   if (process.env.NEXT_PHASE === "phase-production-build") return {};
+  // Paused 12-09: refreshing ~90 quotes in the background on every list page ran into Hospitable's
+  // rate limit (429 "Too Many Attempts") and took every price on the site down. Cards fetch their
+  // own price (CDN-cached 15 min) until this is rebuilt as one scheduled job.
+  if (process.env.STARTING_PRICES !== "on") return {};
   return getStartingPrices().catch(() => ({}));
 }
