@@ -59,7 +59,12 @@ export async function GET(req: Request) {
 
   // The quote is cached on the server by home, dates and party only, so extra or junk query
   // parameters (which make a new CDN entry) don't each cost a Hospitable quote.
-  const r = await cachedPrice(property.id, checkin, checkout, party).catch(() => null);
+  let why = "";
+  const r = await cachedPrice(property.id, checkin, checkout, party).catch((e) => {
+    why = e instanceof Error ? e.message.replace(/\s+/g, " ").slice(0, 300) : "";
+    console.error("card-price quote failed", why);
+    return null;
+  });
   mark("quote");
   if (!r)
     return timed(
