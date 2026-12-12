@@ -21,6 +21,8 @@ const SECURITY_HEADERS = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+const STAY_HOST = { type: "host" as const, value: "stay.piquelifestyle.com" };
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "assets.hospitable.com" }],
@@ -29,7 +31,24 @@ const nextConfig: NextConfig = {
     return REDIRECTS.map(([source, destination]) => ({ source, destination, permanent: true }));
   },
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      { source: "/:path*", has: [STAY_HOST], headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] },
+    ];
+  },
+  // House manuals (MDP 12-12): stay.piquelifestyle.com/{slug} is the guest guide for one
+  // home; nothing else of the booking site is served on that host, and none of it is indexed.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/robots.txt", has: [STAY_HOST], destination: "/api/stay/robots" },
+        { source: "/api/stay/:path*", has: [STAY_HOST], destination: "/api/stay/:path*" },
+        { source: "/:slug", has: [STAY_HOST], destination: "/api/stay/manual/:slug" },
+        { source: "/", has: [STAY_HOST], destination: "/api/stay/manual/home" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
   },
 };
 
