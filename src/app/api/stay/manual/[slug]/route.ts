@@ -85,7 +85,7 @@ ${fact("clock", "Check-in", f.checkin_time ?? "4:00 PM")}${fact("door", "Check-o
         const rows = blocks.filter((b) => b.title);
         inner += intro.map((b) => `<div class="intro">${md(b.body)}</div>`).join("");
         if (rows.length) {
-          inner += `<h2 class="label">${esc(label(tab))}</h2><div class="list">${rows.map((b) => row(b, rows.length <= 1)).join("")}</div>`;
+          inner += `<h2 class="label">${esc(label(tab))}</h2><div class="list">${rows.map((b) => row(b, false)).join("")}</div>`;
         }
       }
       if (g.key === "checkout") inner += checkoutForm(slug, out);
