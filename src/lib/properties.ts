@@ -169,28 +169,34 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
   // reads more slowly, and if reads still fail it keeps those homes instead of failing the deploy:
   // there is no earlier list to fall back on during a build. The hourly refresh tidies them up.
   const building = process.env.NEXT_PHASE === "phase-production-build";
-  await mapLimit(list, building ? 3 : 6, async (p) => {
-    // A failed calendar read leaves the home off (the patient read already retried 3 times, and
-    // React's cache would only hand back the same failure): showing a home that can't be booked is
-    // worse than missing one for an hour (audit 12-03, Lakeview Suite).
-    const days = await readYearCalendar(p.id, true).catch(() => null);
+  // Live requests (12-13): the homepage now renders on request, so this list must come back fast
+  // even when Hospitable is slow. Outside a build, reads use the short timeout and the whole pass
+  // stops after 25 s; any home not read in time is kept, and the list is cached for the hour.
+  const deadline = Date.now() + (building ? 10 * 60_000 : 25_000);
+  await mapLimit(list, building ? 3 : 8, async (p) => {
+    if (Date.now() > deadline) {
+      failed++;
+      unread.push(p.id);
+      return;
+    }
+    const days = await readYearCalendar(p.id, building).catch(() => null);
     if (!days) {
       failed++;
       unread.push(p.id);
     }
     if (days?.some((d) => d.available && d.date >= today && d.date < horizon)) open.add(p.id);
   });
-  // Many failed reads means Hospitable is down or throttling: refuse to build a gutted list,
-  // so the cache and the pages already served keep the last good one.
+  // Many failed reads means Hospitable is down or throttling: keep those homes rather than gut
+  // the list or leave the site without one (a failed list isn't cached, so every visit would wait).
   if (failed > Math.max(3, list.length * 0.1)) {
-    if (!building) throw new Error(`calendar reads failed for ${failed} of ${list.length} homes`);
-    console.warn(`build: calendar reads failed for ${failed} of ${list.length} homes; keeping them until the hourly refresh`);
+    console.warn(`calendar reads failed for ${failed} of ${list.length} homes; keeping them until the hourly refresh`);
     for (const id of unread) open.add(id);
   }
   for (let i = list.length - 1; i >= 0; i--) if (!open.has(list[i].id)) list.splice(i, 1);
 
   await mapLimit(list, 8, async (p) => {
-    const imgs = (await readImages(p.id, true).catch(() => [])).slice(0, 5);
+    if (Date.now() > deadline + 10_000) return;
+    const imgs = (await readImages(p.id, building).catch(() => [])).slice(0, 5);
     p.heroImage = imgs[0]?.url ?? null;
     p.cardImages = imgs.map((i) => i.url);
   });
