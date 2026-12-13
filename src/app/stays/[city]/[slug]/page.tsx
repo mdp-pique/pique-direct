@@ -19,8 +19,10 @@ import { SITE } from "@/lib/site";
 
 export const revalidate = 3600;
 
-export async function generateStaticParams() {
-  return (await getProperties()).map((p) => ({ city: p.city, slug: p.slug }));
+// Built on the first visit, then kept for an hour; building ~90 homes at deploy timed out
+// while Hospitable throttled (12-13).
+export function generateStaticParams() {
+  return [];
 }
 
 type Params = { params: Promise<{ city: string; slug: string }> };

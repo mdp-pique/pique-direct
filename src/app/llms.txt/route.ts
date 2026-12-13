@@ -3,7 +3,9 @@ import { propertyHref } from "@/lib/urls";
 import { getProperties, spaceLabel } from "@/lib/properties";
 import { CITIES, type CitySlug, SITE } from "@/lib/site";
 
-export const revalidate = 3600;
+// Rendered on request, not at deploy (12-13): building every page at once while Hospitable
+// throttled timed the deploy out. The Hospitable reads stay cached for an hour.
+export const dynamic = "force-dynamic";
 
 // llms.txt: a plain-text map of the site for AI assistants (https://llmstxt.org).
 export async function GET() {

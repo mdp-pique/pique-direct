@@ -12,8 +12,9 @@ import { CITIES, SHARE_IMAGE, SITE, cityFromName } from "@/lib/site";
 // 10 min, so the starting prices worked out in the background reach the cards soon after a deploy.
 export const revalidate = 600;
 
+// Built on the first visit, not at deploy (12-13: the deploy timed out while Hospitable throttled).
 export function generateStaticParams() {
-  return Object.keys(CITIES).map((city) => ({ city }));
+  return [];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ city: string }> }): Promise<Metadata> {

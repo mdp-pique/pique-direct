@@ -8,7 +8,9 @@ import { getProperties } from "@/lib/properties";
 import { CITIES, type CitySlug, CITY_LIST } from "@/lib/site";
 
 // 10 min, so the starting prices worked out in the background reach the cards soon after a deploy.
-export const revalidate = 600;
+// Rendered on request, not at deploy (12-13): building every page at once while Hospitable
+// throttled timed the deploy out. The Hospitable reads stay cached for an hour.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "All stays",

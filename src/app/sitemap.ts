@@ -4,7 +4,9 @@ import { getProperties } from "@/lib/properties";
 import { INFO_PAGES } from "@/content/info";
 import { CITIES, SITE } from "@/lib/site";
 
-export const revalidate = 3600;
+// Rendered on request, not at deploy (12-13): building every page at once while Hospitable
+// throttled timed the deploy out. The Hospitable reads stay cached for an hour.
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const properties = await getProperties();

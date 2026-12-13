@@ -4,7 +4,9 @@ import { getProperties, spaceLabel } from "@/lib/properties";
 import { CITIES, type CitySlug, SITE } from "@/lib/site";
 import { getStats } from "@/lib/stats";
 
-export const revalidate = 3600;
+// Rendered on request, not at deploy (12-13): building every page at once while Hospitable
+// throttled timed the deploy out. The Hospitable reads stay cached for an hour.
+export const dynamic = "force-dynamic";
 
 // llms-full.txt: the long version of llms.txt (https://llmstxt.org), so an AI assistant can
 // answer about any home or policy without crawling every page. Public fields only: the same

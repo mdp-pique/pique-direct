@@ -10,7 +10,9 @@ import { getStats } from "@/lib/stats";
 // Ratings to one decimal, rounded down (same rule as the owner site).
 const rating = (r: number) => (Math.floor(r * 10) / 10).toFixed(1);
 
-export const revalidate = 3600;
+// Rendered on request, not at deploy (12-13): building every page at once while Hospitable
+// throttled timed the deploy out. The Hospitable reads stay cached for an hour.
+export const dynamic = "force-dynamic";
 
 
 const FAQ = [
