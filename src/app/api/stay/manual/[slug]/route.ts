@@ -1,5 +1,5 @@
 import { esc, getManual, inline, md, PHONE, type Manual, type ManualBlock } from "@/lib/manual";
-import { getPropertyById } from "@/lib/properties";
+import { getImages, getPropertyById } from "@/lib/properties";
 
 // The guest guide, served on stay.piquelifestyle.com/{slug} (rewrite in next.config.ts).
 // A whole page from a route handler so it carries none of the booking site's header, chat
@@ -32,7 +32,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string }>
   let photo: string | null = null;
   if (manual.hospitable_id) {
     try {
-      photo = (await getPropertyById(manual.hospitable_id))?.heroImage ?? null;
+      // Homes left off the booking site (no open nights) still get their first photo.
+      photo = (await getPropertyById(manual.hospitable_id))?.heroImage ?? (await getImages(manual.hospitable_id))[0]?.url ?? null;
     } catch {
       photo = null;
     }
