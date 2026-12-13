@@ -13,7 +13,15 @@ const KEY =
 export const STAY_HOST = "stay.piquelifestyle.com";
 
 export type ManualBlock = { id: string; tab: string; scope: string; title: string | null; body: string };
-export type Manual = { name: string; city: string | null; slug: string; tabs: { key: string; label: string }[]; blocks: ManualBlock[] };
+export type Manual = {
+  name: string;
+  city: string | null;
+  slug: string;
+  tabs: { key: string; label: string }[];
+  blocks: ManualBlock[];
+  hospitable_id?: string | null;
+  facts?: { checkin_time?: string; checkout_time?: string; quiet_hours?: string; phone?: string };
+};
 
 async function rpc(fn: string, args: Record<string, unknown>, revalidate?: number) {
   return fetch(`${URL_}/rest/v1/rpc/${fn}`, {
@@ -49,7 +57,7 @@ export const esc = (s: string) =>
 
 const safeHref = (u: string) => (/^(https?:|tel:|mailto:|sms:)/i.test(u) ? u : "#");
 
-function inline(raw: string) {
+export function inline(raw: string) {
   let s = esc(raw);
   s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, t: string, u: string) => {
