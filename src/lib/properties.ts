@@ -163,17 +163,30 @@ const loadProperties = async (): Promise<PublicProperty[]> => {
   const horizon = new Date(Date.now() + 183 * 86_400_000).toISOString().slice(0, 10);
   const open = new Set<string>();
   let failed = 0;
-  await mapLimit(list, 6, async (p) => {
+  const unread: string[] = [];
+  // A Vercel build collects page data in several workers, each reading every calendar at once,
+  // and Hospitable throttles that (12-13: 25-30 of 94 failed, every deploy refused). So the build
+  // reads more slowly, and if reads still fail it keeps those homes instead of failing the deploy:
+  // there is no earlier list to fall back on during a build. The hourly refresh tidies them up.
+  const building = process.env.NEXT_PHASE === "phase-production-build";
+  await mapLimit(list, building ? 3 : 6, async (p) => {
     // A failed calendar read leaves the home off (the patient read already retried 3 times, and
     // React's cache would only hand back the same failure): showing a home that can't be booked is
     // worse than missing one for an hour (audit 12-03, Lakeview Suite).
     const days = await readYearCalendar(p.id, true).catch(() => null);
-    if (!days) failed++;
+    if (!days) {
+      failed++;
+      unread.push(p.id);
+    }
     if (days?.some((d) => d.available && d.date >= today && d.date < horizon)) open.add(p.id);
   });
   // Many failed reads means Hospitable is down or throttling: refuse to build a gutted list,
   // so the cache and the pages already served keep the last good one.
-  if (failed > Math.max(3, list.length * 0.1)) throw new Error(`calendar reads failed for ${failed} of ${list.length} homes`);
+  if (failed > Math.max(3, list.length * 0.1)) {
+    if (!building) throw new Error(`calendar reads failed for ${failed} of ${list.length} homes`);
+    console.warn(`build: calendar reads failed for ${failed} of ${list.length} homes; keeping them until the hourly refresh`);
+    for (const id of unread) open.add(id);
+  }
   for (let i = list.length - 1; i >= 0; i--) if (!open.has(list[i].id)) list.splice(i, 1);
 
   await mapLimit(list, 8, async (p) => {
