@@ -302,8 +302,9 @@ form.out button[disabled]{opacity:.6}
 
 .foot{text-align:center;color:var(--soft);font-size:13px;margin:28px 0 8px}
 
-.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:0 0 env(safe-area-inset-bottom);background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:saturate(1.4) blur(16px);-webkit-backdrop-filter:saturate(1.4) blur(16px);border-top:1px solid var(--rule)}
-.bar-in{max-width:480px;margin:0 auto;display:flex}
+.bar{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;z-index:20;padding:0 0 env(safe-area-inset-bottom);background:color-mix(in srgb,var(--card) 97%,transparent);backdrop-filter:saturate(1.4) blur(16px);-webkit-backdrop-filter:saturate(1.4) blur(16px);border-top:1px solid var(--rule)}
+.bar-in{display:flex}
+@media (min-width:520px){.bar{border-left:1px solid var(--rule);border-right:1px solid var(--rule)}}
 .bar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 8px;min-height:60px;text-decoration:none;color:var(--soft);font-size:11.5px;font-weight:500}
 .bar a .i{width:24px;height:24px;padding:3px 14px;box-sizing:content-box;border-radius:99px;transition:background .15s}
 .bar a[aria-current=page]{color:var(--river)}
