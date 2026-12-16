@@ -67,7 +67,7 @@ function body(m: Manual, slug: string, out: string | null, photo: string | null)
 <div class="hero-in"><p class="brand">Pique Properties</p><p class="kicker">Guest guide${m.city ? ` · ${esc(m.city)}` : ""}</p><h1>${esc(m.name)}</h1></div></header>`;
 
   const facts = `<div class="facts" role="list">
-${fact("clock", "Check-in", f.checkin_time ?? "4:00 PM")}${fact("door", "Check-out", f.checkout_time ?? "10:00 AM")}${fact("moon", "Quiet hours", (f.quiet_hours ?? "10 PM to 7 AM").replace(" to ", "–"))}
+${fact("clock", "Check-in", f.checkin_time ?? "4:00 PM")}<a class="fact-link" href="#checkout" data-go="checkout">${fact("door", "Check-out", f.checkout_time ?? "10:00 AM")}</a>${fact("moon", "Quiet hours", (f.quiet_hours ?? "10 PM to 7 AM").replace(" to ", "–"))}
 </div>${contactButtons()}`;
 
   const sections = groups
@@ -78,7 +78,7 @@ ${fact("clock", "Check-in", f.checkin_time ?? "4:00 PM")}${fact("door", "Check-o
         const blocks = m.blocks.filter((b) => b.tab === tab);
         if (!blocks.length) continue;
         if (g.key === "checkout") {
-          inner += checkoutList(blocks);
+          inner += checkoutForm(slug, out) + checkoutList(blocks);
           continue;
         }
         const intro = blocks.filter((b) => !b.title);
@@ -88,7 +88,7 @@ ${fact("clock", "Check-in", f.checkin_time ?? "4:00 PM")}${fact("door", "Check-o
           inner += `<h2 class="label">${esc(label(tab))}</h2><div class="list">${rows.map((b) => row(b, false)).join("")}</div>`;
         }
       }
-      if (g.key === "checkout") inner += checkoutForm(slug, out);
+      if (g.key === "checkout" && !inner) inner = checkoutForm(slug, out);
       if (g.key === "help") inner = helpTop() + inner;
       return `<section id="${g.key}" data-group="${g.key}" aria-label="${esc(g.label)}">${inner}</section>`;
     })
@@ -123,6 +123,7 @@ function plain(s: string) {
     .trim();
 }
 
+// MDP 12-16: no tick list, just the steps to read; the button above is what tells us they've left.
 function checkoutList(blocks: ManualBlock[]) {
   let items = "";
   let intro = "";
@@ -130,16 +131,11 @@ function checkoutList(blocks: ManualBlock[]) {
     for (const line of b.body.split("\n")) {
       const t = line.trim();
       if (!t) continue;
-      if (/^[-•]\s+/.test(t)) {
-        const text = t.replace(/^[-•]\s+/, "");
-        const key = `${b.id.slice(0, 8)}-${items.split("<li").length - 1}`;
-        items += `<li><label><input type="checkbox" data-tick="${key}"><span class="box" aria-hidden="true"></span><span class="tt">${inline(text)}</span></label></li>`;
-      } else if (!intro) {
-        intro = t;
-      }
+      if (/^[-•]\s+/.test(t)) items += `<li>${inline(t.replace(/^[-•]\s+/, ""))}</li>`;
+      else if (!intro) intro = t;
     }
   }
-  return `<div class="co-head"><h2>Before you go</h2>${intro ? `<p>${inline(intro)}</p>` : ""}<div class="prog"><div class="bar-fill" style="width:0%"></div></div><p class="count" aria-live="polite"></p></div><ul class="ticks">${items}</ul>`;
+  return `<div class="co-head"><h2>Before you go</h2>${intro ? `<p>${inline(intro)}</p>` : ""}</div><ul class="steps">${items}</ul>`;
 }
 
 function checkoutForm(slug: string, out: string | null) {
@@ -148,10 +144,8 @@ function checkoutForm(slug: string, out: string | null) {
   }
   const err = out === "err" ? `<p class="err" role="alert">That didn't go through. Please try again, or send us a message in your booking app.</p>` : "";
   return `<form class="out" method="post" action="/api/stay/checkout">
-<h2>All done?</h2><p class="sub">Let us know you've left so the cleaners can start.</p>${err}
+<h2>Heading out?</h2><p class="sub">Tap below when you've left, so the cleaners can start.</p>${err}
 <input type="hidden" name="slug" value="${esc(slug)}">
-<label><span>Your name <em>optional</em></span><input name="name" maxlength="80" autocomplete="name"></label>
-<label><span>Anything we should know? <em>optional</em></span><textarea name="note" maxlength="1000" rows="3" placeholder="Something broken, left behind or running low"></textarea></label>
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 <button type="submit">${icon("check")}We've checked out</button>
 </form>`;
@@ -258,6 +252,7 @@ section{animation:in .22s ease-out}
 .js section[hidden]{display:none}
 
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
+.fact-link{color:inherit;text-decoration:none;display:contents}
 .fact{background:var(--card);border-radius:16px;padding:12px 10px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--shadow);border:1px solid var(--rule)}
 .fact .i{color:var(--river2);width:20px;height:20px;margin-bottom:4px}
 .fk{font-size:12px;color:var(--soft)}.fv{font-weight:600;font-size:15px;line-height:1.25}
@@ -284,20 +279,8 @@ section{animation:in .22s ease-out}
 .rb p{margin:0 0 10px}.rb p:last-child{margin-bottom:0}.rb ul,.rb ol{margin:0 0 10px;padding-left:18px}.rb li{margin:0 0 6px}.rb h4{margin:12px 0 4px;font-size:15px}
 
 .co-head{margin:4px 4px 12px}.co-head h2{font-size:26px;margin:0 0 4px}.co-head p{margin:0;color:var(--soft)}
-.prog{height:8px;border-radius:99px;background:var(--rule);overflow:hidden;margin:14px 0 6px}
-.bar-fill{height:100%;background:var(--river2);border-radius:99px;transition:width .25s}
-.count{font-size:13px;font-weight:600;color:var(--river2);margin:0!important}
-.ticks{list-style:none;margin:0 0 20px;padding:0;background:var(--card);border:1px solid var(--rule);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
-.ticks li+li{border-top:1px solid var(--rule)}
-.ticks label{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;min-height:56px;cursor:pointer;font-size:15.5px}
-.ticks input{position:absolute;opacity:0;pointer-events:none}
-.box{width:26px;height:26px;border-radius:50%;border:2px solid var(--rule);flex:none;display:grid;place-items:center;transition:all .15s;margin-top:-1px}
-.box:after{content:"";width:7px;height:12px;border-right:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(45deg) translate(-1px,-1px);opacity:0}
-.ticks input:checked+.box{background:var(--river2);border-color:var(--river2)}
-.ticks input:checked+.box:after{opacity:1}
-.ticks input:focus-visible+.box{outline:2px solid var(--river2);outline-offset:2px}
-.ticks input:checked~.tt{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--rule)}
-@media (prefers-color-scheme:dark){.box:after{border-color:#0f1413}}
+.steps{margin:0 0 20px;padding:16px 18px 16px 38px;background:var(--card);border:1px solid var(--rule);border-radius:18px;box-shadow:var(--shadow);font-size:15.5px}
+.steps li+li{margin-top:8px}
 
 form.out,.done{background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:20px 18px;margin:0 0 20px;box-shadow:var(--shadow)}
 form.out h2,.done h2{font-size:24px}.sub{margin:4px 0 16px;color:var(--soft)}
@@ -332,21 +315,14 @@ form.out button[disabled]{opacity:.6}
 
 const JS = `
 (function(){var d=document;d.documentElement.classList.add('js');
-var secs=[].slice.call(d.querySelectorAll('section[data-group]')),links=[].slice.call(d.querySelectorAll('.bar a'));
+var secs=[].slice.call(d.querySelectorAll('section[data-group]')),links=[].slice.call(d.querySelectorAll('.bar a')),jumps=[].slice.call(d.querySelectorAll('a.fact-link'));
 var main=d.querySelector('main');
 function show(k,scroll){if(!secs.some(function(s){return s.id===k}))k=secs[0]&&secs[0].id;
 secs.forEach(function(s){s.hidden=s.id!==k});
 links.forEach(function(a){if(a.dataset.go===k)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-if(scroll&&main){var y=main.getBoundingClientRect().top+window.scrollY-8;if(window.scrollY>y)window.scrollTo(0,y)}}
-links.forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();history.replaceState(null,'','#'+a.dataset.go);show(a.dataset.go,true)})});
+if(scroll&&main){var y=main.getBoundingClientRect().top+window.scrollY-8;window.scrollTo(0,y)}}
+links.concat(jumps).forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();history.replaceState(null,'','#'+a.dataset.go);show(a.dataset.go,true)})});
 show((location.hash||'').slice(1)||(location.search.indexOf('out=')>-1?'checkout':''),false);
-var key='pq-ticks-'+location.pathname,boxes=[].slice.call(d.querySelectorAll('[data-tick]')),saved=[];
-try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch(e){}
-var fill=d.querySelector('.bar-fill'),count=d.querySelector('.count');
-function upd(){var n=boxes.filter(function(c){return c.checked}).length;if(fill)fill.style.width=(boxes.length?n/boxes.length*100:0)+'%';
-if(count)count.textContent=n===boxes.length&&n?'All done, thank you!':n+' of '+boxes.length+' done';}
-boxes.forEach(function(c){if(saved.indexOf(c.dataset.tick)>-1)c.checked=true;c.addEventListener('change',function(){
-var on=boxes.filter(function(x){return x.checked}).map(function(x){return x.dataset.tick});try{localStorage.setItem(key,JSON.stringify(on))}catch(e){}upd()})});upd();
 var f=d.querySelector('form.out');if(f)f.addEventListener('submit',function(){var b=f.querySelector('button');b.disabled=true;b.lastChild.textContent='Sending…'});
 })();`;
 
