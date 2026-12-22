@@ -71,13 +71,16 @@ const rawProperties = cache(async (): Promise<HospitableProperty[]> => {
   if (!hasHospitableToken()) return FIXTURES.map((f) => f.property);
   const list = await listProperties();
   // The team edits the Airbnb copy (MDP 11-04: use the Airbnb title and text as they are).
-  // Prefer a direct override if one is ever set, then Airbnb, then the team default.
+  // Airbnb first (MDP / Laurice 12-22: the Direct copy in Hospitable went stale while fixes were
+  // made on Airbnb, and no home needs different text here), then Direct, then the team default.
+  // Empty text counts as missing. Lines naming Airbnb (insurance, Extended Cancellation) are
+  // dropped by cleanDescription.
   await mapLimit(list, 8, async (p) => {
     p.licence = findLicence(p.description, p.summary);
     const copy = await getPropertyCopy(p.id);
     if (!copy) return;
     const pick = (t?: { default: string | null; overrides?: Record<string, string | null | undefined> }) =>
-      t ? (t.overrides?.direct ?? t.overrides?.airbnb ?? t.default ?? null) : null;
+      t ? ([t.overrides?.airbnb, t.overrides?.direct, t.default].find((x) => x && x.trim()) ?? null) : null;
     const name = pick(copy.public_name);
     const summary = pick(copy.summary);
     const body = [pick(copy.space_overview), pick(copy.neighborhood_overview), pick(copy.transit)].filter(Boolean).join("\n\n");
