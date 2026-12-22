@@ -38,6 +38,14 @@ export function Header() {
               {CITIES[slug].name}
             </Link>
           ))}
+          {/* Across to the owner site (MDP 12-22). */}
+          <a
+            href={SITE.ownerSite}
+            className="whitespace-nowrap rounded-full px-3 py-1.5 transition hover:bg-current/10"
+          >
+            <span className="sm:hidden">Owners</span>
+            <span className="hidden sm:inline">Own a home?</span>
+          </a>
           <Link
             href="/stays"
             className="rounded-full bg-river px-4 py-2 font-medium text-on-dark transition hover:bg-river-2"

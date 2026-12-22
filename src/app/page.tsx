@@ -4,7 +4,7 @@ import { PropertyCard } from "@/components/PropertyCard";
 import { Reveal } from "@/components/Reveal";
 import { getProperties, getReviews, mapLimit } from "@/lib/properties";
 import { SearchBar } from "@/components/SearchBar";
-import { CITIES, type CitySlug } from "@/lib/site";
+import { CITIES, SITE, type CitySlug } from "@/lib/site";
 import { getStats } from "@/lib/stats";
 
 // Ratings to one decimal, rounded down (same rule as the owner site).
@@ -45,6 +45,7 @@ export default async function Home() {
   }));
   const hero = properties.find((p) => p.city === "canmore")?.heroImage ?? properties[0]?.heroImage ?? null;
   const featured = properties.slice(0, 6);
+  const ownerPhoto = properties.find((p) => p.city === "edmonton")?.heroImage ?? hero;
   // Real guest quotes for the strip under the hero: short, five-star, one per home.
   const quotes: { text: string; home: string }[] = [];
   await mapLimit(properties.slice(0, 16), 8, async (p) => {
@@ -189,6 +190,35 @@ export default async function Home() {
             ))}
           </ul>
         </div>
+      </section>
+
+      {/* For homeowners (MDP 12-22): across to the owner site. Figure from AirROI, as on piqueproperties.com. */}
+      <section className="mx-auto mt-24 max-w-7xl px-4 sm:px-6">
+        <Reveal>
+          <a
+            href={SITE.ownerSite}
+            className="group grid overflow-hidden rounded-[2rem] border border-rule bg-snow-2 transition hover:border-basalt md:grid-cols-[1.1fr_1fr]"
+          >
+            <div className="flex flex-col justify-center gap-4 p-7 sm:p-12">
+              <p className="text-xs font-medium uppercase tracking-[0.16em] text-larch">For homeowners</p>
+              <h2 className="font-display text-3xl leading-tight sm:text-4xl">
+                Own a home in Edmonton, Calgary, Canmore or Kelowna?
+              </h2>
+              <p className="max-w-md text-basalt-soft">
+                We manage it end to end: pricing, guests, cleaning and upkeep. Our Edmonton homes earned 103% more than
+                similar owner-run homes (AirROI, 12 months to October 2026).
+              </p>
+              <span className="mt-2 inline-flex w-fit rounded-full bg-river px-6 py-3 text-sm font-medium text-on-dark transition group-hover:bg-river-2">
+                See if your home qualifies &rarr;
+              </span>
+            </div>
+            {ownerPhoto && (
+              <div className="relative min-h-[240px]">
+                <Image src={ownerPhoto} alt="" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover transition duration-700 group-hover:scale-[1.03]" />
+              </div>
+            )}
+          </a>
+        </Reveal>
       </section>
 
       {/* FAQ: plain text in the HTML so search engines and AI assistants can quote it. */}
