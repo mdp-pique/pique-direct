@@ -45,7 +45,8 @@ export default async function Home() {
   }));
   const hero = properties.find((p) => p.city === "canmore")?.heroImage ?? properties[0]?.heroImage ?? null;
   const featured = properties.slice(0, 6);
-  const ownerPhoto = properties.find((p) => p.city === "edmonton")?.heroImage ?? hero;
+  // A fixed Edmonton photo (hot tub at sunset, also on piqueproperties.com) so the owner card never shows empty.
+  const ownerPhoto = "https://assets.hospitable.com/property_images/1950116/T4XA0e5HEyVbOHbRc47w8mIaMlfve89ztxJyemsg.jpg";
   // Real guest quotes for the strip under the hero: short, five-star, one per home.
   const quotes: { text: string; home: string }[] = [];
   await mapLimit(properties.slice(0, 16), 8, async (p) => {
@@ -212,7 +213,7 @@ export default async function Home() {
                 See if your home qualifies &rarr;
               </span>
             </div>
-            {ownerPhoto && (
+            {(
               <div className="relative min-h-[240px]">
                 <Image src={ownerPhoto} alt="" fill sizes="(min-width: 768px) 45vw, 100vw" className="object-cover transition duration-700 group-hover:scale-[1.03]" />
               </div>
