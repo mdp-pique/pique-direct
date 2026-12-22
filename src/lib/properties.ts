@@ -582,6 +582,8 @@ const AMENITIES: Record<string, string> = {
   kitchen: "Full kitchen",
   dishwasher: "Dishwasher",
   coffee_maker: "Coffee maker",
+  blender: "Blender",
+  rice_maker: "Rice cooker",
   washer: "Washer",
   dryer: "Dryer",
   free_parking: "Free parking",
